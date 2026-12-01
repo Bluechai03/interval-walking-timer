@@ -73,7 +73,7 @@ describe("settings: defaults and bad data", () => {
   it("gives the default when nothing is saved", async () => {
     const { getSetting } = await fresh();
     expect(getSetting("activity")).toBe("walk");
-    expect(getSetting("age")).toBe(23);
+    expect(getSetting("age")).toBeNull();
     expect(getSetting("getReady")).toBe(5);
     expect(getSetting("watchDelay")).toBe(6);
     expect(getSetting("muted")).toBe(false);
@@ -87,7 +87,7 @@ describe("settings: defaults and bad data", () => {
     localStorage.setItem("plan-config", "{not json");
     localStorage.setItem("get-ready-seconds", "99");
     const { getSetting } = await fresh();
-    expect(getSetting("age")).toBe(23);
+    expect(getSetting("age")).toBeNull();
     expect(getSetting("activity")).toBe("walk");
     expect(getSetting("plan")).toEqual({ fastSeconds: 180, slowSeconds: 180, rounds: 5 });
     expect(getSetting("getReady")).toBe(5);
@@ -98,7 +98,7 @@ describe("useSetting", () => {
   it("follows a change made anywhere, including another tab", async () => {
     const { useSetting } = await fresh();
     const { result } = renderHook(() => useSetting("age"));
-    expect(result.current[0]).toBe(23);
+    expect(result.current[0]).toBeNull();
     act(() => result.current[1](40));
     expect(result.current[0]).toBe(40);
     act(() => {
@@ -106,5 +106,15 @@ describe("useSetting", () => {
       window.dispatchEvent(new StorageEvent("storage", { key: "age" }));
     });
     expect(result.current[0]).toBe(61);
+  });
+
+  it("forgets the age when it is cleared, and saves nothing for it", async () => {
+    const { useSetting } = await fresh();
+    const { result } = renderHook(() => useSetting("age"));
+    act(() => result.current[1](40));
+    expect(localStorage.getItem("age")).toBe("40");
+    act(() => result.current[1](null));
+    expect(result.current[0]).toBeNull();
+    expect(localStorage.getItem("age")).toBeNull();
   });
 });

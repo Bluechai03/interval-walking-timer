@@ -10,8 +10,8 @@ type Props = {
   activity: ActivityId;
   onActivityChange: (activity: ActivityId) => void;
   // For the heart rate targets.
-  age: number;
-  onAgeChange: (age: number) => void;
+  age: number | null;
+  onAgeChange: (age: number | null) => void;
   getReadySeconds: number;
   // The Watch workout sets the countdown, so this field has no effect.
   getReadyFromWatch?: boolean;
@@ -99,10 +99,16 @@ export function PlanSettings({
               inputMode="numeric"
               className="w-full min-w-0 bg-transparent min-h-11 py-1 text-2xl font-semibold tabular-nums outline-none disabled:text-page-quiet"
               disabled={disabled}
-              defaultValue={age}
+              defaultValue={age ?? ""}
               min={AGE_LIMITS.min}
               max={AGE_LIMITS.max}
               onChange={(event) => {
+                // Emptied: no age, so no heart rate guide.
+                if (event.target.value === "") {
+                  check("age", true, "");
+                  onAgeChange(null);
+                  return;
+                }
                 const value = event.target.valueAsNumber;
                 const ok = Number.isInteger(value) && value >= AGE_LIMITS.min && value <= AGE_LIMITS.max;
                 check("age", ok, `Age can be ${AGE_LIMITS.min} to ${AGE_LIMITS.max}.`);
@@ -117,6 +123,7 @@ export function PlanSettings({
           {Object.values(problems).join(" ")}
         </p>
       )}
+      <p className="text-sm text-page-quiet">Add your age to see a heart rate guide in fast phases.</p>
       <p className={`text-sm text-page-quiet ${disabled ? "" : "invisible"}`}>
         End the walk to change these.
       </p>

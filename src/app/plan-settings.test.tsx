@@ -43,6 +43,14 @@ describe("PlanSettings out-of-range values", () => {
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
+  it("reports no age when the field is emptied, so no heart rate guide is shown", () => {
+    const props = show();
+    const age = screen.getByLabelText("Age");
+    fireEvent.change(age, { target: { value: "" } });
+    expect(props.onAgeChange).toHaveBeenCalledWith(null);
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
   it("takes an age and reports it, and complains about one that is too small", () => {
     const props = show();
     const age = screen.getByLabelText("Age");

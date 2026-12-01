@@ -11,10 +11,10 @@ describe("pushCues", () => {
     expect(cues).toHaveLength(plan.length);
   });
 
-  it("puts the pace and its length in the title, then target heart rate and round", () => {
+  it("puts the pace and its length in the title, then how hard it should feel and the round", () => {
     const [first] = pushCues(plan, 0);
     expect(first.title).toBe("Easy pace · 2 min");
-    expect(first.body).toBe("Target 79–99 bpm\nRound 1 of 2");
+    expect(first.body).toBe("Easy: you can chat\nRound 1 of 2");
   });
 
   it("only schedules what is left after a pause, counted from now", () => {
@@ -36,9 +36,16 @@ describe("pushCues", () => {
     expect(last("elliptical").body).toBe("Well done, 2 min in total");
   });
 
-  it("works out the target heart rate from the walker's age", () => {
-    const [young] = pushCues(plan, 0);
-    const [older] = pushCues(plan, 0, "walk", 60);
-    expect(older.body).not.toBe(young.body);
+  it("adds the heart rate guide to a fast phase only when an age is set", () => {
+    const fastCue = (age: number | null) => pushCues(plan, 0, "walk", age)[1];
+    expect(fastCue(null).title).toBe("Fast pace · 3 min");
+    expect(fastCue(null).body).toBe("Brisk: short sentences only\nRound 2 of 2");
+    expect(fastCue(23).body).toBe("Brisk: short sentences only\nAbout 135–155 bpm\nRound 2 of 2");
+    expect(fastCue(60).body).not.toBe(fastCue(23).body);
+  });
+
+  it("never gives a slow phase a number, even with an age", () => {
+    const [slow] = pushCues(plan, 0, "walk", 23);
+    expect(slow.body).toBe("Easy: you can chat\nRound 1 of 2");
   });
 });

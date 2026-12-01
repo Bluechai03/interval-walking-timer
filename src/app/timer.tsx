@@ -19,6 +19,7 @@ import { BottomTabs } from "./bottom-tabs";
 import { PhaseNotifications } from "./phase-notifications";
 import { ReadyCard } from "./ready-card";
 import { WalkDisplay } from "./walk-display";
+import { AgePrompt } from "./age-prompt";
 import { WatchReturnHint } from "./watch-return-hint";
 
 const BUTTON =
@@ -109,13 +110,17 @@ export function Timer() {
       >
         {/* Before the walk, the plan on a calm field; the effort colours come with the walk. */}
         {!started ? (
-          <ReadyCard
-            config={config}
-            onChange={setConfig}
-            activity={activity}
-            muted={muted}
-            onToggleMute={() => setMuted(!muted)}
-          />
+          <>
+            <ReadyCard
+              config={config}
+              onChange={setConfig}
+              activity={activity}
+              muted={muted}
+              onToggleMute={() => setMuted(!muted)}
+            />
+            {/* Right under the plan, above the Start row, so it is seen on a short screen too. */}
+            {age === null && <AgePrompt />}
+          </>
         ) : (
         <WalkDisplay
           plan={plan}

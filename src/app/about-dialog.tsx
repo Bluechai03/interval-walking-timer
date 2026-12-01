@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { QuestionIcon, XIcon } from "@phosphor-icons/react";
 import { useRef } from "react";
-import { ASSUMED_AGE } from "@/lib/heart-rate";
 
 const HEADING = "text-xl font-semibold";
 
@@ -74,9 +73,22 @@ export function AboutDialog() {
             <h3 className={HEADING}>How fast is fast?</h3>
             <p className="text-base">
               Fast is brisk: you can only speak in short sentences. Slow is easy:
-              you can chat. The heart rate targets on screen are estimates, based
-              on the age in Plan ({ASSUMED_AGE} until you set yours), so trust how
-              it feels over the number.
+              you can chat. Go by how it feels first.
+            </p>
+            <p className="text-base">
+              If you add your age in Settings, fast phases also show a rough heart
+              rate guide. It&apos;s an estimate, often off by about 10 beats a
+              minute, and your heart rate takes about a minute to catch up, so it
+              reaches the guide late in a fast phase.
+            </p>
+            <p className="text-base">
+              Another rough guide is your steps: about 100 a minute is a moderate
+              pace and about 130 is hard for ages 21 to 60. For ages 61 to 85,
+              about 100 is moderate and about 120 is brisk. People vary a lot.
+            </p>
+            <p className="text-base">
+              If you have a heart, lung or joint condition, or you&apos;re not
+              sure, check with your doctor before walking fast.
             </p>
           </section>
 

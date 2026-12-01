@@ -1,13 +1,19 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { playCue, playHeadsUp, spokenCue } from "./cues";
 
-// Expected wording comes from the "Speak the target heart rate" issue (#9),
-// which works out the target for the assumed age.
 describe("spokenCue", () => {
-  it("says the fast pace and its target heart rate", () => {
-    expect(spokenCue("fast")).toBe("Fast. Target heart rate 148.");
+  it("says the pace and how hard it should feel, with no number when no age is set", () => {
+    expect(spokenCue("fast")).toBe("Fast. Brisk: short sentences only.");
+    expect(spokenCue("slow")).toBe("Slow. Easy: you can chat.");
   });
 
+  it("adds the heart rate guide to a fast phase once an age is set", () => {
+    expect(spokenCue("fast", "walk", 23)).toBe("Fast. Brisk: short sentences only. About 145.");
+  });
+
+  it("never gives a slow phase a number", () => {
+    expect(spokenCue("slow", "walk", 23)).toBe("Slow. Easy: you can chat.");
+  });
 });
 
 describe("playCue speech", () => {
@@ -32,7 +38,7 @@ describe("playCue speech", () => {
     playCue("fast", null);
 
     expect(spoken).toHaveLength(1);
-    expect(spoken[0].text).toBe("Fast. Target heart rate 148.");
+    expect(spoken[0].text).toBe("Fast. Brisk: short sentences only.");
     expect(spoken[0].voice?.name).toBe("Ava (Premium)");
   });
 });

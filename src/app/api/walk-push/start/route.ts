@@ -29,7 +29,7 @@ export async function POST(request: Request) {
     return Response.json({ error: "Walk too long" }, { status: 400 });
   }
   const elapsed = Math.max(0, Math.trunc(Number(body?.elapsedSeconds) || 0));
-  const cues = pushCues(plan, elapsed, parseActivity(body?.activity), parseAge(String(body?.age ?? "")));
+  const cues = pushCues(plan, elapsed, parseActivity(body?.activity), parseAge(body?.age == null ? null : String(body.age)));
   if (cues.length === 0) return Response.json({ runId: null });
 
   const run = await start(walkPushes, [

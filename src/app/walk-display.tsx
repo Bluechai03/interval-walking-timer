@@ -34,7 +34,7 @@ type Props = {
   // Changes the words on the screen. Walking if left out.
   activity?: ActivityId;
   // For the heart rate target. 23 if left out.
-  age?: number;
+  age?: number | null;
   // The solo timer has no header above it, so it can stand taller.
   extraSpace?: boolean;
 };
@@ -124,7 +124,7 @@ export function WalkDisplay({
 
       {/* Holds its place when there is no heart rate to show. When the walk is done it
           says well done and what was done, in the same room, so nothing moves at the finish. */}
-      <div className="min-h-14">
+      <div className="min-h-[4.5rem]">
         {done ? (
           <p className="text-lg leading-tight">
             <span className="font-semibold">Well done</span>

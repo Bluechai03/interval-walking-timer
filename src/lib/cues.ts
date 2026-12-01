@@ -1,5 +1,5 @@
 import { type ActivityId, activityWords, DEFAULT_ACTIVITY } from "./activity";
-import { ASSUMED_AGE, heartRateTarget } from "./heart-rate";
+import { effortWords, heartRateTarget } from "./heart-rate";
 import { pickVoice } from "./pick-voice";
 import type { Phase } from "./plan";
 
@@ -13,12 +13,13 @@ const CUE_TONE_HZ: Record<Cue, number> = {
 
 const PACE_TEXT = { fast: "Fast", slow: "Slow" } as const;
 
-// What is spoken: the pace and the phase's target heart rate, or that the walk
-// is complete.
-export const spokenCue = (cue: Cue, activity: ActivityId = DEFAULT_ACTIVITY, age: number = ASSUMED_AGE): string =>
-  cue === "done"
-    ? activityWords(activity).done
-    : `${PACE_TEXT[cue]}. Target heart rate ${heartRateTarget(cue, age).average}.`;
+// What is spoken: the pace and how hard it should feel, then the heart rate guide when
+// there is one (fast phases, once the walker has set their age), or that the walk is complete.
+export const spokenCue = (cue: Cue, activity: ActivityId = DEFAULT_ACTIVITY, age: number | null = null): string => {
+  if (cue === "done") return activityWords(activity).done;
+  const guide = heartRateTarget(cue, age);
+  return `${PACE_TEXT[cue]}. ${effortWords(cue)}.${guide ? ` About ${guide.average}.` : ""}`;
+};
 
 const BEEP_SECONDS = 0.25;
 
@@ -51,7 +52,7 @@ const speak = (text: string) => {
 };
 
 // Muting drops the beep and the spoken words; vibration still plays.
-export const playCue = (cue: Cue, ctx: AudioContext | null, muted = false, activity: ActivityId = DEFAULT_ACTIVITY, age: number = ASSUMED_AGE) => {
+export const playCue = (cue: Cue, ctx: AudioContext | null, muted = false, activity: ActivityId = DEFAULT_ACTIVITY, age: number | null = null) => {
   if (ctx && !muted) {
     void ctx.resume();
     const frequency = CUE_TONE_HZ[cue];
