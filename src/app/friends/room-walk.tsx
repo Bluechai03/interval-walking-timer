@@ -8,7 +8,8 @@ import { buildPlan } from "@/lib/plan";
 import { leaveRoom, type Room } from "@/lib/rooms";
 import { primeAudio, useCues } from "@/lib/use-cues";
 import { useMuted } from "@/lib/use-muted";
-import { usePhasePush } from "@/lib/use-phase-push";
+import { useReminderLink } from "@/lib/use-reminder-link";
+import { useWalkReminders } from "@/lib/use-walk-reminders";
 import { useRoomTimer } from "@/lib/use-room-timer";
 import { useOffsetOrFallback } from "@/lib/use-server-offset";
 import { useWakeLock } from "@/lib/use-wake-lock";
@@ -86,7 +87,9 @@ function Walking({
   });
 
   // Reminders follow the room's clock, so a late joiner's match everyone else's.
-  const phasePush = usePhasePush({
+  const reminderLink = useReminderLink();
+  const walkReminders = useWalkReminders({
+    remindersOn: reminderLink.state === "on",
     config: { ...config },
     activity,
     elapsedSeconds,
@@ -94,7 +97,7 @@ function Walking({
     running: running && !counting,
     done,
   });
-  useWakeLock(running && phasePush.state !== "on");
+  useWakeLock(running && reminderLink.state !== "on");
 
   // The Apple Watch workout, through the walker's Shortcuts.
   const watchSetup = useWatchSetup();
@@ -211,14 +214,16 @@ function Walking({
       )}
 
       <PhaseNotifications
-        state={phasePush.state}
+        state={reminderLink.state}
         walking={!done}
-        failed={phasePush.failed}
+        failed={walkReminders.failed}
+        linkLost={walkReminders.linkLost}
+        onFix={() => void reminderLink.enable().then(walkReminders.retry)}
         // No pop-up over a shared countdown: the card below is enough.
         shouldAsk={false}
-        onEnable={() => void phasePush.enable()}
-        onDisable={() => void phasePush.disable()}
-        onDismissAsk={phasePush.dismissAsk}
+        onEnable={() => void reminderLink.enable()}
+        onDisable={() => void reminderLink.disable()}
+        onDismissAsk={reminderLink.dismissAsk}
       />
 
       {done ? (

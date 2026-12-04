@@ -2,11 +2,11 @@
 
 import { BellIcon, BellRingIcon } from "@animateicons/react/lucide";
 import { useEffect, useRef } from "react";
-import type { PushSupport, TestResult } from "@/lib/use-phase-push";
+import type { ReminderLinkState, TestResult } from "@/lib/use-reminder-link";
 import { useSetting } from "@/lib/settings";
 
 type Props = {
-  state: PushSupport;
+  state: ReminderLinkState;
   // A walk is under way.
   walking?: boolean;
   failed: boolean;
@@ -20,6 +20,10 @@ type Props = {
   // Settings only: sends one reminder now, so the walker can tell whether they reach this phone.
   onTest?: () => void;
   testResult?: TestResult;
+  // This walk's reminders could not be scheduled because the phone has no working Reminder link.
+  linkLost?: boolean;
+  // Fixes it: turns reminders on again.
+  onFix?: () => void;
 };
 
 const ALERT = "flex items-start gap-3 rounded-lg border-2 px-4 py-3 text-base";
@@ -98,7 +102,7 @@ function TestReminder({ onTest, testResult = "idle" }: { onTest: () => void; tes
 }
 
 // Alert-style note under the controls: a tinted card with an icon, a title and one clear action.
-export function PhaseNotifications({ state, walking = false, failed, shouldAsk, onEnable, onDisable, onDismissAsk, quietWhenIdle = false, onTest, testResult }: Props) {
+export function PhaseNotifications({ state, walking = false, failed, shouldAsk, onEnable, onDisable, onDismissAsk, quietWhenIdle = false, onTest, testResult, linkLost = false, onFix }: Props) {
   // The two cards that only explain something can be hidden for good, so they
   // don't nag someone who has already decided.
   const [noteHidden, setNoteHidden] = useSetting("remindersNoteHidden");
@@ -148,7 +152,20 @@ export function PhaseNotifications({ state, walking = false, failed, shouldAsk, 
       {shouldAsk && <AskDialog onEnable={onEnable} onDismissAsk={onDismissAsk} />}
 
       <div className="px-4 sm:px-0">
-        {state === "on" && failed ? (
+        {state === "on" && linkLost ? (
+          <div role="alert" className={`${ALERT} border-brass bg-page text-page-ink`}>
+            <BellIcon aria-hidden="true" className="mt-0.5 shrink-0" />
+            <div className="flex flex-col gap-1">
+              <p className="font-semibold">Reminders aren&apos;t reaching this phone</p>
+              <p>Reminders are on, but this phone has no working reminder link for Strut.</p>
+              {onFix && (
+                <button type="button" className={ACTION} onClick={onFix}>
+                  Fix reminders
+                </button>
+              )}
+            </div>
+          </div>
+        ) : state === "on" && failed ? (
           <div role="alert" className={`${ALERT} border-brass bg-page text-page-ink`}>
             <BellIcon aria-hidden="true" className="mt-0.5 shrink-0" />
             <div className="flex flex-col gap-1">

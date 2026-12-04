@@ -50,6 +50,20 @@ _Avoid_: Silent mode
 A switch that silences the beep and the spoken words of every cue, while vibration still plays on phones that have it. Off by default, remembered between walks, and can be switched during a walk. Not the same as Quiet mode, which only drops the countdown cues.
 _Avoid_: Silent mode, sound off
 
+## Reminders
+
+**Reminder**:
+A note the server sends to the walker's phone at each phase change, so the app can be in the background and the screen can sleep. Not a Cue, which the app plays itself while it is open. A walk's reminders are scheduled when it starts and cancelled when it is paused or reset.
+_Avoid_: Notification, Push, Alert
+
+**Reminder link**:
+What lets the server reach the walker's phone: the walker's permission and the phone's subscription for reminders. If it stops working, reminders fail until the walker switches them off and on again.
+_Avoid_: Subscription, Endpoint, Token
+
+**Test reminder**:
+One reminder sent right away, so the walker can check that the Reminder link works.
+_Avoid_: Test notification
+
 ## Rates
 
 **Heart rate**:
