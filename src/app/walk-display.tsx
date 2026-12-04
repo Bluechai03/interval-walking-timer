@@ -1,6 +1,7 @@
 "use client";
 
 import { activityWords } from "@/lib/activity";
+import { phaseGuidance } from "@/lib/phase-guidance";
 import { DEFAULT_WALKER, type WalkerDetails } from "@/lib/walker-details";
 import { formatTime } from "@/lib/format-time";
 import { totalSeconds, type Phase } from "@/lib/plan";
@@ -95,9 +96,7 @@ export function WalkDisplay({
             ? words.done
             : counting
               ? "Get ready"
-              : current.type === "fast"
-                ? words.fast
-                : words.slow}
+              : phaseGuidance(current.type, walker).pace}
         </p>
       </div>
 
@@ -132,7 +131,7 @@ export function WalkDisplay({
             </span>
           </p>
         ) : (
-          !counting && <HeartRate type={current.type} pulsing={running} age={walker.age} />
+          !counting && <HeartRate type={current.type} pulsing={running} walker={walker} />
         )}
       </div>
 

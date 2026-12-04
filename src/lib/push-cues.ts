@@ -1,11 +1,9 @@
 import { activityWords } from "./activity";
-import { effortWords, heartRateTarget } from "./heart-rate";
+import { phaseGuidance } from "./phase-guidance";
 import { totalSeconds, type Phase } from "./plan";
 import { DEFAULT_WALKER, type WalkerDetails } from "./walker-details";
 
 export type PushCue = { delaySeconds: number; title: string; body: string };
-
-const PACE = { fast: "Fast pace", slow: "Easy pace" } as const;
 
 const minutes = (seconds: number) => `${Math.round(seconds / 60)} min`;
 
@@ -35,11 +33,11 @@ export const pushCues = (plan: Phase[], elapsedSeconds: number, walker: WalkerDe
     }
 
     const round = Math.floor((i + 1) / 2) + 1;
-    const guide = heartRateTarget(next.type, walker.age);
+    const { pace, effort, guide } = phaseGuidance(next.type, walker);
     cues.push({
       delaySeconds,
-      title: `${PACE[next.type]} · ${minutes(next.durationInSeconds)}`,
-      body: [effortWords(next.type), guide && `About ${guide.min}–${guide.max} bpm`, `Round ${round} of ${rounds}`]
+      title: `${pace} · ${minutes(next.durationInSeconds)}`,
+      body: [effort, guide && `About ${guide.min}–${guide.max} bpm`, `Round ${round} of ${rounds}`]
         .filter(Boolean)
         .join("\n"),
     });

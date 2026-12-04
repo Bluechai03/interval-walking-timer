@@ -1,5 +1,5 @@
 import { activityWords } from "./activity";
-import { effortWords, heartRateTarget } from "./heart-rate";
+import { phaseGuidance } from "./phase-guidance";
 import { pickVoice } from "./pick-voice";
 import type { Phase } from "./plan";
 import { DEFAULT_WALKER, type WalkerDetails } from "./walker-details";
@@ -12,14 +12,13 @@ const CUE_TONE_HZ: Record<Cue, number> = {
   done: 660,
 };
 
-const PACE_TEXT = { fast: "Fast", slow: "Slow" } as const;
-
-// What is spoken: the pace and how hard it should feel, then the heart rate guide when
-// there is one (fast phases, once the walker has set their age), or that the walk is complete.
+// What is spoken: the pace in the words of the walker's Activity and how hard it should feel,
+// then the heart rate guide when there is one (fast phases, once the walker has set their age),
+// or that the walk is complete.
 export const spokenCue = (cue: Cue, walker: WalkerDetails = DEFAULT_WALKER): string => {
   if (cue === "done") return activityWords(walker.activity).done;
-  const guide = heartRateTarget(cue, walker.age);
-  return `${PACE_TEXT[cue]}. ${effortWords(cue)}.${guide ? ` About ${guide.average}.` : ""}`;
+  const { pace, effort, guide } = phaseGuidance(cue, walker);
+  return `${pace}. ${effort}.${guide ? ` About ${guide.average}.` : ""}`;
 };
 
 const BEEP_SECONDS = 0.25;

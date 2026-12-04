@@ -28,7 +28,15 @@ _Avoid_: Session, workout, exercise
 What the walker is doing: walking, the elliptical or a bike. It only changes the words they read and hear, such as "Walk fast" or "Push harder". The plan, the timer and the rooms work the same. Walking unless the walker picks something else, and in a room the host picks it for everyone.
 _Avoid_: Exercise type, mode, workout type
 
+**Walker details**:
+The facts about the walker that change what a walk tells them: their age, kept on their phone, and the Activity that applies to the walk they are in, which is their own, or the host's in a Crew. Age stays personal: in a Crew it is not shared.
+_Avoid_: Profile, Account
+
 ## Announcements
+
+**Phase guidance**:
+What a walker is told about a phase: the Activity's words for the pace, the Effort, and the Target heart rate with its note when there is one. The spoken cue, the reminders and the walk screen all give it, each in its own way.
+_Avoid_: Instructions, Coaching
 
 **Cue**:
 Anything the app does to tell the walker something without them looking at the screen: a beep, a vibration, or spoken words.

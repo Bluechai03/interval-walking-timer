@@ -3,16 +3,21 @@ import { playCue, playHeadsUp, spokenCue } from "./cues";
 
 describe("spokenCue", () => {
   it("says the pace and how hard it should feel, with no number when no age is set", () => {
-    expect(spokenCue("fast")).toBe("Fast. Brisk: short sentences only.");
-    expect(spokenCue("slow")).toBe("Slow. Easy: you can chat.");
+    expect(spokenCue("fast")).toBe("Walk fast. Brisk: short sentences only.");
+    expect(spokenCue("slow")).toBe("Walk slow. Easy: you can chat.");
   });
 
   it("adds the heart rate guide to a fast phase once an age is set", () => {
-    expect(spokenCue("fast", { activity: "walk", age: 23 })).toBe("Fast. Brisk: short sentences only. About 145.");
+    expect(spokenCue("fast", { activity: "walk", age: 23 })).toBe("Walk fast. Brisk: short sentences only. About 145.");
+  });
+
+  it("says the pace in the words of the walker's Activity", () => {
+    expect(spokenCue("fast", { activity: "elliptical", age: null })).toBe("Push harder. Brisk: short sentences only.");
+    expect(spokenCue("slow", { activity: "bike", age: null })).toBe("Pedal easy. Easy: you can chat.");
   });
 
   it("never gives a slow phase a number", () => {
-    expect(spokenCue("slow", { activity: "walk", age: 23 })).toBe("Slow. Easy: you can chat.");
+    expect(spokenCue("slow", { activity: "walk", age: 23 })).toBe("Walk slow. Easy: you can chat.");
   });
 });
 
@@ -38,7 +43,7 @@ describe("playCue speech", () => {
     playCue("fast", null);
 
     expect(spoken).toHaveLength(1);
-    expect(spoken[0].text).toBe("Fast. Brisk: short sentences only.");
+    expect(spoken[0].text).toBe("Walk fast. Brisk: short sentences only.");
     expect(spoken[0].voice?.name).toBe("Ava (Premium)");
   });
 });
