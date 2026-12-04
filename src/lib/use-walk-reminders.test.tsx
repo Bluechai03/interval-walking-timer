@@ -171,3 +171,47 @@ describe("useWalkReminders: pausing, resetting and finishing", () => {
     expect(savedRun()).toBeNull();
   });
 });
+
+describe("useWalkReminders: a Reminder link that is not working", () => {
+  it("says so when reminders are on but the phone has no subscription, and schedules nothing", async () => {
+    getSubscription.mockResolvedValue(null);
+    const walk = await mount();
+    await walk.update({ running: true });
+    expect(walk.result.current.linkLost).toBe(true);
+    expect(walk.result.current.failed).toBe(false);
+    expect(callsTo("/start")).toHaveLength(0);
+  });
+
+  it("schedules the walk's reminders once the walker has fixed the link and tries again", async () => {
+    getSubscription.mockResolvedValue(null);
+    const walk = await mount();
+    await walk.update({ running: true });
+    expect(walk.result.current.linkLost).toBe(true);
+
+    getSubscription.mockResolvedValue({ toJSON: () => subscription });
+    act(() => walk.result.current.retry());
+    await settle();
+    expect(callsTo("/start")).toHaveLength(1);
+    expect(walk.result.current.linkLost).toBe(false);
+    expect(savedRun()).toBe("run-new");
+  });
+
+  it("says nothing about the link while reminders are off", async () => {
+    getSubscription.mockResolvedValue(null);
+    const walk = await mount({ remindersOn: false });
+    await walk.update({ running: true });
+    expect(walk.result.current.linkLost).toBe(false);
+    expect(getSubscription).not.toHaveBeenCalled();
+  });
+
+  it("clears it when a later walk finds the link working", async () => {
+    getSubscription.mockResolvedValue(null);
+    const walk = await mount();
+    await walk.update({ running: true });
+    expect(walk.result.current.linkLost).toBe(true);
+    await walk.update({ running: false });
+    getSubscription.mockResolvedValue({ toJSON: () => subscription });
+    await walk.update({ running: true });
+    expect(walk.result.current.linkLost).toBe(false);
+  });
+});

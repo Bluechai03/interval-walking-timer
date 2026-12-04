@@ -43,6 +43,10 @@ type Options = {
 export const useWalkReminders = ({ remindersOn, config, activity, age, elapsedSeconds, ready, running, done }: Options) => {
   // True when the server could not schedule this walk's reminders.
   const [failed, setFailed] = useState(false);
+  // True when reminders are on but this phone has no subscription, so nothing could be scheduled.
+  const [noLink, setNoLink] = useState(false);
+  // Counts the walker's tries to fix the Reminder link, so scheduling runs again.
+  const [attempt, setAttempt] = useState(0);
   const runId = useRef<string | null>(null);
   const latest = useRef({ config, elapsedSeconds, activity, age });
   useEffect(() => {
@@ -87,7 +91,12 @@ export const useWalkReminders = ({ remindersOn, config, activity, age, elapsedSe
     void (async () => {
       const reg = await navigator.serviceWorker.ready;
       const subscription = await reg.pushManager.getSubscription();
-      if (!subscription || stale) return;
+      if (stale) return;
+      if (!subscription) {
+        setNoLink(true);
+        return;
+      }
+      setNoLink(false);
       setFailed(false);
       const response = await fetch("/api/walk-push/start", {
         method: "POST",
@@ -113,7 +122,13 @@ export const useWalkReminders = ({ remindersOn, config, activity, age, elapsedSe
     return () => {
       stale = true;
     };
-  }, [enabled, running, done]);
+  }, [enabled, running, done, attempt]);
 
-  return { failed };
+  return {
+    failed,
+    // The Reminder link is not working: reminders are on, but there is nothing to send them to.
+    linkLost: remindersOn && noLink,
+    // Schedules again, once the walker has fixed the Reminder link.
+    retry: () => setAttempt((count) => count + 1),
+  };
 };

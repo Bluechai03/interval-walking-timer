@@ -258,6 +258,8 @@ export function Timer() {
           state={reminderLink.state}
           walking={walking}
           failed={walkReminders.failed}
+          linkLost={walkReminders.linkLost}
+          onFix={() => void reminderLink.enable().then(walkReminders.retry)}
           shouldAsk={reminderLink.shouldAsk}
           onEnable={() => void reminderLink.enable()}
           onDisable={() => void reminderLink.disable()}

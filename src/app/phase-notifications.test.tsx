@@ -98,3 +98,26 @@ describe("PhaseNotifications test reminder", () => {
     expect((screen.getByRole("button", { name: "Sending…" }) as HTMLButtonElement).disabled).toBe(true);
   });
 });
+
+describe("PhaseNotifications when the Reminder link is not working", () => {
+  it("says reminders are not reaching this phone, and offers to fix it", () => {
+    const onFix = vi.fn();
+    render(<PhaseNotifications {...props} state="on" walking linkLost onFix={onFix} />);
+    expect(screen.getByRole("alert").textContent).toContain("Reminders aren't reaching this phone");
+    expect(screen.getByRole("alert").textContent).toContain("no working reminder link");
+    expect(screen.getByRole("alert").textContent).not.toContain("Check your signal");
+    fireEvent.click(screen.getByRole("button", { name: "Fix reminders" }));
+    expect(onFix).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not say it while reminders are off", () => {
+    render(<PhaseNotifications {...props} state="off" walking linkLost onFix={() => {}} />);
+    expect(screen.queryByText("Reminders aren't reaching this phone")).toBeNull();
+  });
+
+  it("keeps the signal message for a server that could not schedule, when the link is fine", () => {
+    render(<PhaseNotifications {...props} state="on" walking failed />);
+    expect(screen.getByText("Reminders couldn't be set up")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Fix reminders" })).toBeNull();
+  });
+});

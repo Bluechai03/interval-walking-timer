@@ -217,6 +217,8 @@ function Walking({
         state={reminderLink.state}
         walking={!done}
         failed={walkReminders.failed}
+        linkLost={walkReminders.linkLost}
+        onFix={() => void reminderLink.enable().then(walkReminders.retry)}
         // No pop-up over a shared countdown: the card below is enough.
         shouldAsk={false}
         onEnable={() => void reminderLink.enable()}

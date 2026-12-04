@@ -11,7 +11,8 @@ const openShortcut = vi.hoisted(() => vi.fn());
 const useCues = vi.hoisted(() => vi.fn(() => ({ prime: () => {}, unlock: () => Promise.resolve(true) })));
 const linkOff = { state: "off", shouldAsk: false, enable: () => {}, disable: () => {}, dismissAsk: () => {}, testResult: "idle", sendTest: () => {} };
 const useReminderLink = vi.hoisted(() => vi.fn(() => linkOff));
-const useWalkReminders = vi.hoisted(() => vi.fn(() => ({ failed: false })));
+const retry = vi.hoisted(() => vi.fn());
+const useWalkReminders = vi.hoisted(() => vi.fn(() => ({ failed: false, linkLost: false, retry })));
 
 vi.mock("@/lib/use-server-offset", () => ({
   useOffsetOrFallback: () => ({ offset: offset.value, approximate: offset.approximate }),
@@ -130,6 +131,20 @@ describe("RoomWalk", () => {
     render(<RoomWalk room={room(-70)} roomId="r1" />);
     expect(useWalkReminders).toHaveBeenLastCalledWith(expect.objectContaining({ remindersOn: true }));
     useReminderLink.mockReturnValue(linkOff);
+  });
+
+  it("offers to fix reminders when the Reminder link is not working, and schedules again once it is fixed", async () => {
+    const enable = vi.fn(async () => {});
+    useReminderLink.mockReturnValue({ ...linkOff, state: "on", enable });
+    useWalkReminders.mockReturnValue({ failed: false, linkLost: true, retry });
+    render(<RoomWalk room={room(-70)} roomId="r1" />);
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Fix reminders" }));
+    });
+    expect(enable).toHaveBeenCalledTimes(1);
+    expect(retry).toHaveBeenCalledTimes(1);
+    useReminderLink.mockReturnValue(linkOff);
+    useWalkReminders.mockReturnValue({ failed: false, linkLost: false, retry });
   });
 
   it("never covers the countdown with the reminders pop-up", () => {
