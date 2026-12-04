@@ -8,7 +8,8 @@ import { useActivity } from "@/lib/use-activity";
 import { useAge } from "@/lib/use-age";
 import { useCues } from "@/lib/use-cues";
 import { useMuted } from "@/lib/use-muted";
-import { usePhasePush } from "@/lib/use-phase-push";
+import { useReminderLink } from "@/lib/use-reminder-link";
+import { useWalkReminders } from "@/lib/use-walk-reminders";
 import { usePlanConfig } from "@/lib/use-plan-config";
 import { useGetReady } from "@/lib/use-get-ready";
 import { useTimer } from "@/lib/use-timer";
@@ -71,7 +72,9 @@ export function Timer() {
   const elapsedSeconds =
     plan.slice(0, phaseIndex).reduce((sum, p) => sum + p.durationInSeconds, 0) +
     (done ? 0 : plan[phaseIndex].durationInSeconds - secondsLeft);
-  const phasePush = usePhasePush({
+  const reminderLink = useReminderLink();
+  const walkReminders = useWalkReminders({
+    remindersOn: reminderLink.state === "on",
     config,
     activity,
     age,
@@ -81,7 +84,7 @@ export function Timer() {
     done,
   });
   // With reminders on, the phone can lock and still cue the walker.
-  useWakeLock(running && phasePush.state !== "on");
+  useWakeLock(running && reminderLink.state !== "on");
   // Between Start and the finish the header is out of the way.
   const walking = started && !done;
 
@@ -252,13 +255,13 @@ export function Timer() {
         )}
 
         <PhaseNotifications
-          state={phasePush.state}
+          state={reminderLink.state}
           walking={walking}
-          failed={phasePush.failed}
-          shouldAsk={phasePush.shouldAsk}
-          onEnable={() => void phasePush.enable()}
-          onDisable={() => void phasePush.disable()}
-          onDismissAsk={phasePush.dismissAsk}
+          failed={walkReminders.failed}
+          shouldAsk={reminderLink.shouldAsk}
+          onEnable={() => void reminderLink.enable()}
+          onDisable={() => void reminderLink.disable()}
+          onDismissAsk={reminderLink.dismissAsk}
           quietWhenIdle
         />
       </div>

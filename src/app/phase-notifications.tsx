@@ -2,11 +2,11 @@
 
 import { BellIcon, BellRingIcon } from "@animateicons/react/lucide";
 import { useEffect, useRef } from "react";
-import type { PushSupport, TestResult } from "@/lib/use-phase-push";
+import type { ReminderLinkState, TestResult } from "@/lib/use-reminder-link";
 import { useSetting } from "@/lib/settings";
 
 type Props = {
-  state: PushSupport;
+  state: ReminderLinkState;
   // A walk is under way.
   walking?: boolean;
   failed: boolean;

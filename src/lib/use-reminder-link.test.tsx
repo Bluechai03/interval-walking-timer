@@ -6,8 +6,7 @@ vi.hoisted(() => {
 });
 
 import { forgetMemory } from "./phone-store";
-import { DEFAULT_PLAN_CONFIG } from "./plan";
-import { usePhasePush } from "./use-phase-push";
+import { useReminderLink } from "./use-reminder-link";
 
 const subscription = { endpoint: "https://web.push.apple.com/abc", keys: { p256dh: "p", auth: "a" } };
 const unsubscribe = vi.fn();
@@ -25,8 +24,6 @@ const fakePush = () => {
     configurable: true,
   });
 };
-
-const idle = { config: DEFAULT_PLAN_CONFIG, elapsedSeconds: 0, ready: true, running: false, done: false };
 
 const reply = (response: Response) => fetchMock.mockResolvedValueOnce(response);
 
@@ -48,7 +45,7 @@ afterEach(() => {
 });
 
 const sendTest = async () => {
-  const hook = renderHook(() => usePhasePush(idle));
+  const hook = renderHook(() => useReminderLink());
   await act(async () => void (await new Promise((resolve) => setTimeout(resolve, 10))));
   await act(async () => {
     await hook.result.current.sendTest();
@@ -56,9 +53,9 @@ const sendTest = async () => {
   return hook;
 };
 
-describe("usePhasePush: send a test reminder", () => {
+describe("useReminderLink: send a test reminder", () => {
   it("starts out idle", async () => {
-    const { result } = renderHook(() => usePhasePush(idle));
+    const { result } = renderHook(() => useReminderLink());
     expect(result.current.testResult).toBe("idle");
   });
 
@@ -119,9 +116,9 @@ const returnToApp = () =>
     document.dispatchEvent(new Event("visibilitychange"));
   });
 
-describe("usePhasePush: a test reminder when the walker leaves the app", () => {
+describe("useReminderLink: a test reminder when the walker leaves the app", () => {
   it("sends the request in the same moment as the tap, and marks it to carry on if the page is put to sleep", async () => {
-    const { result } = renderHook(() => usePhasePush(idle));
+    const { result } = renderHook(() => useReminderLink());
     await settle();
     reply(Response.json({ result: "sent" }));
     // Nothing is awaited between the tap and the request: iOS can freeze the page right after the tap.
@@ -136,7 +133,7 @@ describe("usePhasePush: a test reminder when the walker leaves the app", () => {
   });
 
   it("says so when the walker comes back and it is still going, and the answer can still arrive", async () => {
-    const { result } = renderHook(() => usePhasePush(idle));
+    const { result } = renderHook(() => useReminderLink());
     await settle();
     let answer: (response: Response) => void = () => {};
     fetchMock.mockImplementationOnce(() => new Promise<Response>((resolve) => (answer = resolve)));
@@ -161,7 +158,7 @@ describe("usePhasePush: a test reminder when the walker leaves the app", () => {
   });
 
   it("gives up after 15 seconds, so the button never stays stuck", async () => {
-    const { result } = renderHook(() => usePhasePush(idle));
+    const { result } = renderHook(() => useReminderLink());
     await settle();
     vi.useFakeTimers();
     fetchMock.mockImplementationOnce(
@@ -180,5 +177,16 @@ describe("usePhasePush: a test reminder when the walker leaves the app", () => {
       vi.advanceTimersByTime(2);
     });
     expect(result.current.testResult).toBe("failed");
+  });
+});
+
+describe("useReminderLink: a walk's saved run", () => {
+  it("never cancels or forgets a run saved by a walk, so opening Settings leaves a walk's reminders alone", async () => {
+    localStorage.setItem("phase-push-run", "run-of-a-walk-under-way");
+    forgetMemory();
+    renderHook(() => useReminderLink());
+    await act(async () => void (await new Promise((resolve) => setTimeout(resolve, 20))));
+    expect(fetchMock.mock.calls.filter(([url]) => String(url).includes("/cancel"))).toHaveLength(0);
+    expect(localStorage.getItem("phase-push-run")).toBe("run-of-a-walk-under-way");
   });
 });

@@ -9,9 +9,9 @@ const leaveRoom = vi.hoisted(() => vi.fn());
 const watchState = vi.hoisted(() => ({ ios: false, standalone: true, start: "", end: "", delay: 6 }));
 const openShortcut = vi.hoisted(() => vi.fn());
 const useCues = vi.hoisted(() => vi.fn(() => ({ prime: () => {}, unlock: () => Promise.resolve(true) })));
-const usePhasePush = vi.hoisted(() =>
-  vi.fn(() => ({ state: "off", failed: false, enable: () => {}, disable: () => {}, shouldAsk: false, dismissAsk: () => {} })),
-);
+const linkOff = { state: "off", shouldAsk: false, enable: () => {}, disable: () => {}, dismissAsk: () => {}, testResult: "idle", sendTest: () => {} };
+const useReminderLink = vi.hoisted(() => vi.fn(() => linkOff));
+const useWalkReminders = vi.hoisted(() => vi.fn(() => ({ failed: false })));
 
 vi.mock("@/lib/use-server-offset", () => ({
   useOffsetOrFallback: () => ({ offset: offset.value, approximate: offset.approximate }),
@@ -32,7 +32,8 @@ vi.mock("@/lib/watch-workout", async (importOriginal) => ({
   openShortcut,
 }));
 vi.mock("@/lib/use-cues", () => ({ useCues, primeAudio: () => {} }));
-vi.mock("@/lib/use-phase-push", () => ({ usePhasePush }));
+vi.mock("@/lib/use-reminder-link", () => ({ useReminderLink }));
+vi.mock("@/lib/use-walk-reminders", () => ({ useWalkReminders }));
 vi.mock("@/lib/use-wake-lock", () => ({ useWakeLock: () => {} }));
 
 const NOW = Date.parse("2026-11-17T10:00:00Z");
@@ -111,7 +112,7 @@ describe("RoomWalk", () => {
 
   it("schedules reminders from the room's plan and clock", () => {
     render(<RoomWalk room={room(-70)} roomId="r1" />);
-    expect(usePhasePush).toHaveBeenCalledWith(
+    expect(useWalkReminders).toHaveBeenCalledWith(
       expect.objectContaining({
         config: { fastSeconds: 60, slowSeconds: 60, rounds: 2 },
         elapsedSeconds: 70,
@@ -121,8 +122,18 @@ describe("RoomWalk", () => {
     );
   });
 
+  it("schedules a walk's reminders only when the Reminder link says reminders are on", () => {
+    render(<RoomWalk room={room(-70)} roomId="r1" />);
+    expect(useWalkReminders).toHaveBeenLastCalledWith(expect.objectContaining({ remindersOn: false }));
+    cleanup();
+    useReminderLink.mockReturnValue({ ...linkOff, state: "on" });
+    render(<RoomWalk room={room(-70)} roomId="r1" />);
+    expect(useWalkReminders).toHaveBeenLastCalledWith(expect.objectContaining({ remindersOn: true }));
+    useReminderLink.mockReturnValue(linkOff);
+  });
+
   it("never covers the countdown with the reminders pop-up", () => {
-    usePhasePush.mockReturnValueOnce({ state: "off", failed: false, enable: () => {}, disable: () => {}, shouldAsk: true, dismissAsk: () => {} });
+    useReminderLink.mockReturnValueOnce({ ...linkOff, shouldAsk: true });
     render(<RoomWalk room={room(5)} roomId="r1" />);
     expect(screen.queryByText("Want a nudge at each change?")).toBeNull();
     expect(screen.getByText("Lock-screen reminders")).toBeTruthy();
