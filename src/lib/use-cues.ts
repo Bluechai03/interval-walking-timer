@@ -33,7 +33,7 @@ type Options = {
   // Changes the words spoken at the end. Walking if left out.
   activity?: ActivityId;
   // For the spoken target heart rate. 23 if left out.
-  age?: number;
+  age?: number | null;
 };
 
 // Plays a sound, vibration and spoken cue whenever the phase changes, with a

@@ -35,7 +35,7 @@ Anything the app does to tell the walker something without them looking at the s
 _Avoid_: Alert, notification, alarm
 
 **Phase cue**:
-The cue at the start of a phase, or at the end of the walk. It says the pace and the phase's target heart rate.
+The cue at the start of a phase, or at the end of the walk. It says the pace and the effort, and the target heart rate when one is shown.
 _Avoid_: Transition cue
 
 **Countdown cue**:
@@ -53,12 +53,16 @@ _Avoid_: Silent mode, sound off
 ## Rates
 
 **Heart rate**:
-The walker's heartbeats per minute, written in bpm. Each phase has a target heart-rate range.
+The walker's heartbeats per minute, written in bpm. It takes about a minute to catch up with a change in effort.
 _Avoid_: Pulse, bpm (on its own)
 
 **Target heart rate**:
-The single heart rate the walker aims for in a phase: the middle of that phase's target range.
-_Avoid_: Goal bpm, goal heart rate
+A guide to the heart rate in a fast phase, shown once the walker has set their age: a range written like 135–155 bpm, rounded to the nearest 5, and its middle when it is spoken. An estimate, not a number to hit at once. Slow phases have none.
+_Avoid_: Goal bpm, goal heart rate, Zone
+
+**Effort**:
+How hard a phase should feel, in plain words: brisk (short sentences only) for a fast phase, easy (you can chat) for a slow one. The walker goes by effort first, and heart rate is a check on it.
+_Avoid_: Intensity, Level, Zone
 
 **Cadence**:
 The walker's steps per minute, written as steps/min.

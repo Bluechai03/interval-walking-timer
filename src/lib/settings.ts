@@ -2,7 +2,7 @@
 
 import { useMemo, useSyncExternalStore } from "react";
 import { parseActivity } from "./activity";
-import { AGE_LIMITS, ASSUMED_AGE } from "./heart-rate";
+import { parseAge } from "./heart-rate";
 import { parseWhole, readRaw, subscribe, writeRaw } from "./phone-store";
 import { DEFAULT_PLAN_CONFIG, sanitizePlanConfig, type PlanConfig } from "./plan";
 
@@ -42,7 +42,8 @@ const whole = (key: string, min: number, max: number, fallback: number): Setting
 // saved on people's phones, so none may be renamed.
 export const SETTINGS = {
   activity: { key: "activity", parse: (raw) => parseActivity(raw ?? ""), serialize: (value) => value } as Setting<ReturnType<typeof parseActivity>>,
-  age: whole("age", AGE_LIMITS.min, AGE_LIMITS.max, ASSUMED_AGE),
+  // Null until the walker sets it: the heart rate guide needs it.
+  age: { key: "age", parse: parseAge, serialize: (age) => (age === null ? null : String(age)) } as Setting<number | null>,
   getReady: whole("get-ready-seconds", GET_READY_LIMITS.min, GET_READY_LIMITS.max, DEFAULT_GET_READY_SECONDS),
   watchDelay: whole("watch-delay-seconds", WATCH_DELAY_LIMITS.min, WATCH_DELAY_LIMITS.max, DEFAULT_WATCH_DELAY_SECONDS),
   muted: flag("muted"),

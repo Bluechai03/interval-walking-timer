@@ -53,13 +53,14 @@ const isIphoneBrowserTab = () => {
 // reminders from it, in the words of the walker's activity.
 export const pushStartBody = (
   subscription: unknown,
-  latest: { config: PlanConfig; elapsedSeconds: number; activity?: ActivityId; age?: number },
+  latest: { config: PlanConfig; elapsedSeconds: number; activity?: ActivityId; age?: number | null },
 ) => ({
   subscription,
   config: latest.config,
   elapsedSeconds: latest.elapsedSeconds,
   activity: latest.activity,
-  age: latest.age,
+  // Left out when the walker has not set an age, so the reminders carry no heart rate guide.
+  age: latest.age ?? undefined,
 });
 
 const keyToBytes = (base64: string) => {
@@ -78,8 +79,8 @@ type Options = {
   config: PlanConfig;
   // Changes the words in the notifications. Walking if left out.
   activity?: ActivityId;
-  // For the heart rate in the notifications.
-  age?: number;
+  // For the heart rate guide in the notifications. Null: not set, so there is no guide.
+  age?: number | null;
   elapsedSeconds: number;
   // False until the timer has picked up a walk saved before a reload.
   ready: boolean;
