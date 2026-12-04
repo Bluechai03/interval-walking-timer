@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef } from "react";
-import { type ActivityId, DEFAULT_ACTIVITY } from "./activity";
+import { DEFAULT_WALKER, type WalkerDetails } from "./walker-details";
 import { createAudioContext, playCue, playHeadsUp, playTick } from "./cues";
 import type { Phase } from "./plan";
 
@@ -30,15 +30,14 @@ type Options = {
   muted?: boolean;
   /** Seconds of "get ready" left; a tick plays for each. */
   getReadyLeft?: number;
-  // Changes the words spoken at the end. Walking if left out.
-  activity?: ActivityId;
-  // For the spoken target heart rate. 23 if left out.
-  age?: number | null;
+  // What the walker is told depends on them: their Activity's words and their age's heart rate
+  // guide. A walker with nothing set if left out.
+  walker?: WalkerDetails;
 };
 
 // Plays a sound, vibration and spoken cue whenever the phase changes, with a
 // spoken heads-up shortly before.
-export const useCues = ({ plan, phaseIndex, running, started, done, secondsLeft, muted = false, getReadyLeft = 0, activity = DEFAULT_ACTIVITY, age }: Options) => {
+export const useCues = ({ plan, phaseIndex, running, started, done, secondsLeft, muted = false, getReadyLeft = 0, walker = DEFAULT_WALKER }: Options) => {
   const audioContext = useRef<AudioContext | null>(shared);
   const lastCued = useRef<string | null>(null);
   const lastWarned = useRef<number | null>(null);
@@ -89,7 +88,7 @@ export const useCues = ({ plan, phaseIndex, running, started, done, secondsLeft,
     if (lastCued.current === key) return;
     lastCued.current = key;
 
-    playCue(done ? "done" : plan[phaseIndex].type, (audioContext.current ??= shared), muted, activity, age);
+    playCue(done ? "done" : plan[phaseIndex].type, (audioContext.current ??= shared), muted, walker);
     // Muting mid-phase must not replay the cue, so muted is read but not a trigger.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [plan, phaseIndex, running, started, done]);

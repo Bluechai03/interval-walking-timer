@@ -1,7 +1,6 @@
 "use client";
 
-import { useActivity } from "@/lib/use-activity";
-import { useAge } from "@/lib/use-age";
+import { useSetting } from "@/lib/settings";
 import { useGetReady } from "@/lib/use-get-ready";
 import { useReminderLink } from "@/lib/use-reminder-link";
 import { useWalkInProgress } from "@/lib/use-walk-in-progress";
@@ -15,8 +14,8 @@ import { WatchWorkoutSetting } from "../watch-workout-setting";
 // the heart rate, the lock-screen reminders and the Apple Watch.
 export function SettingsScreen() {
   const getReady = useGetReady();
-  const { activity, setActivity } = useActivity();
-  const { age, setAge } = useAge();
+  const [activity, setActivity] = useSetting("activity");
+  const [age, setAge] = useSetting("age");
   const watchSetup = useWatchSetup();
   const walkInProgress = useWalkInProgress();
   // Only the Reminder link: no walk runs on this screen, so a walk's reminders are not created here.

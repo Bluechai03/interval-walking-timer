@@ -1,6 +1,7 @@
-import { type ActivityId, activityWords, DEFAULT_ACTIVITY } from "./activity";
+import { activityWords } from "./activity";
 import { effortWords, heartRateTarget } from "./heart-rate";
 import { totalSeconds, type Phase } from "./plan";
+import { DEFAULT_WALKER, type WalkerDetails } from "./walker-details";
 
 export type PushCue = { delaySeconds: number; title: string; body: string };
 
@@ -12,8 +13,8 @@ const minutes = (seconds: number) => `${Math.round(seconds / 60)} min`;
 // it should feel, the heart rate guide when there is one, then the round. The notifications for the rest of a walk: one at each phase change and one
 // at the end. delaySeconds counts from now, so a resumed walk only gets what
 // is left. The page plays its own cue at Start, so none is made for that.
-export const pushCues = (plan: Phase[], elapsedSeconds: number, activity: ActivityId = DEFAULT_ACTIVITY, age: number | null = null): PushCue[] => {
-  const words = activityWords(activity);
+export const pushCues = (plan: Phase[], elapsedSeconds: number, walker: WalkerDetails = DEFAULT_WALKER): PushCue[] => {
+  const words = activityWords(walker.activity);
   const cues: PushCue[] = [];
   const rounds = Math.ceil(plan.length / 2);
   let phaseEnd = 0;
@@ -34,7 +35,7 @@ export const pushCues = (plan: Phase[], elapsedSeconds: number, activity: Activi
     }
 
     const round = Math.floor((i + 1) / 2) + 1;
-    const guide = heartRateTarget(next.type, age);
+    const guide = heartRateTarget(next.type, walker.age);
     cues.push({
       delaySeconds,
       title: `${PACE[next.type]} · ${minutes(next.durationInSeconds)}`,

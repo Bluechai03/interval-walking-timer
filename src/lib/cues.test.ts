@@ -8,11 +8,11 @@ describe("spokenCue", () => {
   });
 
   it("adds the heart rate guide to a fast phase once an age is set", () => {
-    expect(spokenCue("fast", "walk", 23)).toBe("Fast. Brisk: short sentences only. About 145.");
+    expect(spokenCue("fast", { activity: "walk", age: 23 })).toBe("Fast. Brisk: short sentences only. About 145.");
   });
 
   it("never gives a slow phase a number", () => {
-    expect(spokenCue("slow", "walk", 23)).toBe("Slow. Easy: you can chat.");
+    expect(spokenCue("slow", { activity: "walk", age: 23 })).toBe("Slow. Easy: you can chat.");
   });
 });
 

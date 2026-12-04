@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { checkName, NAME_LIMITS, suggestNickname } from "@/lib/name-rules";
 import { deleteMyData, fetchDisplayName, saveDisplayName } from "@/lib/profile";
 import { usePlanConfig } from "@/lib/use-plan-config";
-import { useActivity } from "@/lib/use-activity";
+import { useSetting } from "@/lib/settings";
 import { useGetReady } from "@/lib/use-get-ready";
 import { createRoom, isCompleteCode, joinRoom, normalizeCode, roomCountdownSeconds } from "@/lib/rooms";
 import { signInAsGuest, useAuth } from "@/lib/use-auth";
@@ -205,7 +205,7 @@ function RoomActions({ name }: { name: string }) {
   const router = useRouter();
   const { config } = usePlanConfig();
   const getReady = useGetReady();
-  const { activity } = useActivity();
+  const [activity] = useSetting("activity");
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   // Which button was tapped, so its label can say what is happening.

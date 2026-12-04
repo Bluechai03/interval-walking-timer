@@ -1,35 +1,33 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import type { ActivityId } from "./activity";
 import type { PlanConfig } from "./plan";
 import { pushRunRecord } from "./records";
+import { DEFAULT_WALKER, type WalkerDetails } from "./walker-details";
 
 const rememberRun = (id: string | null) => (id ? pushRunRecord.write(id) : pushRunRecord.clear());
 const savedRun = () => pushRunRecord.read();
 
-// What the phone tells the server when a walk starts. The server schedules the
-// reminders from it, in the words of the walker's activity.
+// What the phone tells the server when a walk starts. The server schedules the reminders
+// from it, in the words of the walker's Activity.
 export const pushStartBody = (
   subscription: unknown,
-  latest: { config: PlanConfig; elapsedSeconds: number; activity?: ActivityId; age?: number | null },
+  latest: { config: PlanConfig; elapsedSeconds: number; walker?: WalkerDetails },
 ) => ({
   subscription,
   config: latest.config,
   elapsedSeconds: latest.elapsedSeconds,
-  activity: latest.activity,
+  activity: latest.walker?.activity,
   // Left out when the walker has not set an age, so the reminders carry no heart rate guide.
-  age: latest.age ?? undefined,
+  age: latest.walker?.age ?? undefined,
 });
 
 type Options = {
   // Reminders are on, from the Reminder link. Nothing is scheduled while they are off.
   remindersOn: boolean;
   config: PlanConfig;
-  // Changes the words in the reminders. Walking if left out.
-  activity?: ActivityId;
-  // For the heart rate guide in the reminders. Null: not set, so there is no guide.
-  age?: number | null;
+  // The reminders' words and heart rate guide depend on the walker. A walker with nothing set if left out.
+  walker?: WalkerDetails;
   elapsedSeconds: number;
   // False until the timer has picked up a walk saved before a reload.
   ready: boolean;
@@ -40,7 +38,7 @@ type Options = {
 // A walk's reminders. The server schedules them when the walk starts or resumes, and they are
 // cancelled on pause or reset. This lives on the screens that run a walk, never on Settings,
 // because on a screen with no walk running it clears whatever run is saved.
-export const useWalkReminders = ({ remindersOn, config, activity, age, elapsedSeconds, ready, running, done }: Options) => {
+export const useWalkReminders = ({ remindersOn, config, walker = DEFAULT_WALKER, elapsedSeconds, ready, running, done }: Options) => {
   // True when the server could not schedule this walk's reminders.
   const [failed, setFailed] = useState(false);
   // True when reminders are on but this phone has no subscription, so nothing could be scheduled.
@@ -48,9 +46,9 @@ export const useWalkReminders = ({ remindersOn, config, activity, age, elapsedSe
   // Counts the walker's tries to fix the Reminder link, so scheduling runs again.
   const [attempt, setAttempt] = useState(0);
   const runId = useRef<string | null>(null);
-  const latest = useRef({ config, elapsedSeconds, activity, age });
+  const latest = useRef({ config, elapsedSeconds, walker });
   useEffect(() => {
-    latest.current = { config, elapsedSeconds, activity, age };
+    latest.current = { config, elapsedSeconds, walker };
   });
 
   const enabled = remindersOn && ready;

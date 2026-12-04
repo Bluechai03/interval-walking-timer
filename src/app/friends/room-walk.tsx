@@ -67,6 +67,8 @@ function Walking({
   );
   const plan = useMemo(() => buildPlan(config), [config]);
   const activity = parseActivity(room.activity);
+  // The host picks the Activity for everyone. The walker's own age is not used here yet.
+  const walker = useMemo(() => ({ age: null, activity }), [activity]);
   const timer = useRoomTimer(plan, startAt, offset);
   const { phaseIndex, secondsLeft, fractionLeft, done, running, getReadyLeft, elapsedSeconds } = timer;
   const counting = getReadyLeft > 0;
@@ -83,7 +85,7 @@ function Walking({
     secondsLeft,
     muted,
     getReadyLeft,
-    activity,
+    walker,
   });
 
   // Reminders follow the room's clock, so a late joiner's match everyone else's.
@@ -91,7 +93,7 @@ function Walking({
   const walkReminders = useWalkReminders({
     remindersOn: reminderLink.state === "on",
     config: { ...config },
-    activity,
+    walker,
     elapsedSeconds,
     ready: true,
     running: running && !counting,
@@ -171,7 +173,7 @@ function Walking({
         running={running}
         muted={muted}
         onToggleMute={() => setMuted(!muted)}
-        activity={activity}
+        walker={walker}
       />
 
       {!connected && (

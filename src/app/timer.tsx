@@ -4,8 +4,7 @@ import { PauseIcon, PlayIcon, RotateCcwIcon } from "@animateicons/react/lucide";
 import { CheckIcon } from "@phosphor-icons/react";
 import { useMemo, useState } from "react";
 import { buildPlan } from "@/lib/plan";
-import { useActivity } from "@/lib/use-activity";
-import { useAge } from "@/lib/use-age";
+import { useWalkerDetails } from "@/lib/use-walker-details";
 import { useCues } from "@/lib/use-cues";
 import { useMuted } from "@/lib/use-muted";
 import { useReminderLink } from "@/lib/use-reminder-link";
@@ -29,8 +28,7 @@ const BUTTON =
 export function Timer() {
   const { config, setConfig } = usePlanConfig();
   const getReady = useGetReady();
-  const { activity } = useActivity();
-  const { age } = useAge();
+  const walker = useWalkerDetails();
   // Which way the walk screen glides when a tap changes whether the header is there.
   const [glide, setGlide] = useState<"up" | "down" | null>(null);
   // Done ends a walk in progress, so the first tap only asks.
@@ -66,8 +64,7 @@ export function Timer() {
     secondsLeft,
     muted,
     getReadyLeft,
-    activity,
-    age,
+    walker,
   });
   const elapsedSeconds =
     plan.slice(0, phaseIndex).reduce((sum, p) => sum + p.durationInSeconds, 0) +
@@ -76,8 +73,7 @@ export function Timer() {
   const walkReminders = useWalkReminders({
     remindersOn: reminderLink.state === "on",
     config,
-    activity,
-    age,
+    walker,
     elapsedSeconds,
     ready,
     running: running && !counting,
@@ -117,12 +113,12 @@ export function Timer() {
             <ReadyCard
               config={config}
               onChange={setConfig}
-              activity={activity}
+              activity={walker.activity}
               muted={muted}
               onToggleMute={() => setMuted(!muted)}
             />
             {/* Right under the plan, above the Start row, so it is seen on a short screen too. */}
-            {age === null && <AgePrompt />}
+            {walker.age === null && <AgePrompt />}
           </>
         ) : (
         <WalkDisplay
@@ -139,8 +135,7 @@ export function Timer() {
           running={running}
           muted={muted}
           onToggleMute={() => setMuted(!muted)}
-          activity={activity}
-          age={age}
+          walker={walker}
           extraSpace
         />
         )}

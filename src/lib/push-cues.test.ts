@@ -29,7 +29,7 @@ describe("pushCues", () => {
 
   it("ends with workout words on the elliptical, and walking words by default", () => {
     const plan = buildPlan({ fastSeconds: 60, slowSeconds: 60, rounds: 1 });
-    const last = (activity?: "elliptical") => pushCues(plan, 0, activity).at(-1)!;
+    const last = (activity?: "elliptical") => pushCues(plan, 0, activity ? { activity, age: null } : undefined).at(-1)!;
     expect(last().title).toBe("Walk done");
     expect(last().body).toBe("Well done, 2 min walked");
     expect(last("elliptical").title).toBe("Workout done");
@@ -37,7 +37,7 @@ describe("pushCues", () => {
   });
 
   it("adds the heart rate guide to a fast phase only when an age is set", () => {
-    const fastCue = (age: number | null) => pushCues(plan, 0, "walk", age)[1];
+    const fastCue = (age: number | null) => pushCues(plan, 0, { activity: "walk", age })[1];
     expect(fastCue(null).title).toBe("Fast pace · 3 min");
     expect(fastCue(null).body).toBe("Brisk: short sentences only\nRound 2 of 2");
     expect(fastCue(23).body).toBe("Brisk: short sentences only\nAbout 135–155 bpm\nRound 2 of 2");
@@ -45,7 +45,7 @@ describe("pushCues", () => {
   });
 
   it("never gives a slow phase a number, even with an age", () => {
-    const [slow] = pushCues(plan, 0, "walk", 23);
+    const [slow] = pushCues(plan, 0, { activity: "walk", age: 23 });
     expect(slow.body).toBe("Easy: you can chat\nRound 1 of 2");
   });
 });

@@ -1,6 +1,7 @@
 "use client";
 
-import { type ActivityId, activityWords, DEFAULT_ACTIVITY } from "@/lib/activity";
+import { activityWords } from "@/lib/activity";
+import { DEFAULT_WALKER, type WalkerDetails } from "@/lib/walker-details";
 import { formatTime } from "@/lib/format-time";
 import { totalSeconds, type Phase } from "@/lib/plan";
 import { HeartRate } from "./heart-rate";
@@ -31,10 +32,9 @@ type Props = {
   running: boolean;
   muted: boolean;
   onToggleMute: () => void;
-  // Changes the words on the screen. Walking if left out.
-  activity?: ActivityId;
-  // For the heart rate target. 23 if left out.
-  age?: number | null;
+  // Changes the words on the screen and whether there is a heart rate guide. A walker with
+  // nothing set if left out.
+  walker?: WalkerDetails;
   // The solo timer has no header above it, so it can stand taller.
   extraSpace?: boolean;
 };
@@ -55,11 +55,10 @@ export function WalkDisplay({
   running,
   muted,
   onToggleMute,
-  activity = DEFAULT_ACTIVITY,
-  age,
+  walker = DEFAULT_WALKER,
   extraSpace = false,
 }: Props) {
-  const words = activityWords(activity);
+  const words = activityWords(walker.activity);
   const current = plan[phaseIndex];
   const blinking = running && !counting && secondsLeft <= BLINK_THRESHOLD_SECONDS;
   // Each round is one fast phase followed by one slow phase.
@@ -133,7 +132,7 @@ export function WalkDisplay({
             </span>
           </p>
         ) : (
-          !counting && <HeartRate type={current.type} pulsing={running} age={age} />
+          !counting && <HeartRate type={current.type} pulsing={running} age={walker.age} />
         )}
       </div>
 
@@ -155,7 +154,7 @@ export function WalkDisplay({
               phaseIndex={phaseIndex}
               fractionLeft={fractionLeft}
               done={done}
-              activity={activity}
+              activity={walker.activity}
             />
           </>
         )}

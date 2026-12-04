@@ -64,7 +64,7 @@ describe("pushStartBody", () => {
   const config = { fastSeconds: 180, slowSeconds: 180, rounds: 5 };
 
   it("sends the plan, how far in the walk is, and the activity", () => {
-    expect(pushStartBody({ endpoint: "x" }, { config, elapsedSeconds: 30, activity: "elliptical", age: 58 })).toEqual({
+    expect(pushStartBody({ endpoint: "x" }, { config, elapsedSeconds: 30, walker: { activity: "elliptical", age: 58 } })).toEqual({
       subscription: { endpoint: "x" },
       config,
       elapsedSeconds: 30,
@@ -78,13 +78,13 @@ describe("pushStartBody", () => {
   });
 
   it("leaves the age out when it is not set, so the reminders carry no heart rate guide", () => {
-    expect(pushStartBody({}, { config, elapsedSeconds: 0, age: null }).age).toBeUndefined();
+    expect(pushStartBody({}, { config, elapsedSeconds: 0, walker: { activity: "walk", age: null } }).age).toBeUndefined();
   });
 });
 
 describe("useWalkReminders: starting a walk", () => {
   it("schedules a walk's reminders with its plan, how far in it is and the walker's activity and age", async () => {
-    const walk = await mount({ elapsedSeconds: 12, activity: "elliptical", age: 40 });
+    const walk = await mount({ elapsedSeconds: 12, walker: { activity: "elliptical", age: 40 } });
     await walk.update({ running: true });
     const [start] = callsTo("/start");
     expect(callsTo("/start")).toHaveLength(1);
