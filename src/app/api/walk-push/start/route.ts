@@ -1,8 +1,7 @@
 import { start } from "workflow/api";
 import { walkPushes } from "../../../../../workflows/walk-pushes";
 import { sanitizePlanConfig, buildPlan, totalSeconds } from "@/lib/plan";
-import { parseActivity } from "@/lib/activity";
-import { parseAge } from "@/lib/heart-rate";
+import { parseWalkerDetails } from "@/lib/walker-details";
 import { pushCues } from "@/lib/push-cues";
 
 export const runtime = "nodejs";
@@ -29,7 +28,7 @@ export async function POST(request: Request) {
     return Response.json({ error: "Walk too long" }, { status: 400 });
   }
   const elapsed = Math.max(0, Math.trunc(Number(body?.elapsedSeconds) || 0));
-  const cues = pushCues(plan, elapsed, parseActivity(body?.activity), parseAge(body?.age == null ? null : String(body.age)));
+  const cues = pushCues(plan, elapsed, parseWalkerDetails({ activity: body?.activity, age: body?.age }));
   if (cues.length === 0) return Response.json({ runId: null });
 
   const run = await start(walkPushes, [

@@ -1,7 +1,8 @@
-import { type ActivityId, activityWords, DEFAULT_ACTIVITY } from "./activity";
-import { effortWords, heartRateTarget } from "./heart-rate";
+import { activityWords } from "./activity";
+import { phaseGuidance } from "./phase-guidance";
 import { pickVoice } from "./pick-voice";
 import type { Phase } from "./plan";
+import { DEFAULT_WALKER, type WalkerDetails } from "./walker-details";
 
 export type Cue = Phase["type"] | "done";
 
@@ -11,14 +12,13 @@ const CUE_TONE_HZ: Record<Cue, number> = {
   done: 660,
 };
 
-const PACE_TEXT = { fast: "Fast", slow: "Slow" } as const;
-
-// What is spoken: the pace and how hard it should feel, then the heart rate guide when
-// there is one (fast phases, once the walker has set their age), or that the walk is complete.
-export const spokenCue = (cue: Cue, activity: ActivityId = DEFAULT_ACTIVITY, age: number | null = null): string => {
-  if (cue === "done") return activityWords(activity).done;
-  const guide = heartRateTarget(cue, age);
-  return `${PACE_TEXT[cue]}. ${effortWords(cue)}.${guide ? ` About ${guide.average}.` : ""}`;
+// What is spoken: the pace in the words of the walker's Activity and how hard it should feel,
+// then the heart rate guide when there is one (fast phases, once the walker has set their age),
+// or that the walk is complete.
+export const spokenCue = (cue: Cue, walker: WalkerDetails = DEFAULT_WALKER): string => {
+  if (cue === "done") return activityWords(walker.activity).done;
+  const { pace, effort, guide } = phaseGuidance(cue, walker);
+  return `${pace}. ${effort}.${guide ? ` About ${guide.average}.` : ""}`;
 };
 
 const BEEP_SECONDS = 0.25;
@@ -52,7 +52,7 @@ const speak = (text: string) => {
 };
 
 // Muting drops the beep and the spoken words; vibration still plays.
-export const playCue = (cue: Cue, ctx: AudioContext | null, muted = false, activity: ActivityId = DEFAULT_ACTIVITY, age: number | null = null) => {
+export const playCue = (cue: Cue, ctx: AudioContext | null, muted = false, walker: WalkerDetails = DEFAULT_WALKER) => {
   if (ctx && !muted) {
     void ctx.resume();
     const frequency = CUE_TONE_HZ[cue];
@@ -64,7 +64,7 @@ export const playCue = (cue: Cue, ctx: AudioContext | null, muted = false, activ
     navigator.vibrate(cue === "done" ? [200, 100, 200] : 300);
   }
 
-  if (!muted) speak(spokenCue(cue, activity, age));
+  if (!muted) speak(spokenCue(cue, walker));
 };
 
 // A short spoken and felt warning so the walker can get ready for the change.

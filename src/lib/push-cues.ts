@@ -1,10 +1,9 @@
-import { type ActivityId, activityWords, DEFAULT_ACTIVITY } from "./activity";
-import { effortWords, heartRateTarget } from "./heart-rate";
+import { activityWords } from "./activity";
+import { phaseGuidance } from "./phase-guidance";
 import { totalSeconds, type Phase } from "./plan";
+import { DEFAULT_WALKER, type WalkerDetails } from "./walker-details";
 
 export type PushCue = { delaySeconds: number; title: string; body: string };
-
-const PACE = { fast: "Fast pace", slow: "Easy pace" } as const;
 
 const minutes = (seconds: number) => `${Math.round(seconds / 60)} min`;
 
@@ -12,8 +11,8 @@ const minutes = (seconds: number) => `${Math.round(seconds / 60)} min`;
 // it should feel, the heart rate guide when there is one, then the round. The notifications for the rest of a walk: one at each phase change and one
 // at the end. delaySeconds counts from now, so a resumed walk only gets what
 // is left. The page plays its own cue at Start, so none is made for that.
-export const pushCues = (plan: Phase[], elapsedSeconds: number, activity: ActivityId = DEFAULT_ACTIVITY, age: number | null = null): PushCue[] => {
-  const words = activityWords(activity);
+export const pushCues = (plan: Phase[], elapsedSeconds: number, walker: WalkerDetails = DEFAULT_WALKER): PushCue[] => {
+  const words = activityWords(walker.activity);
   const cues: PushCue[] = [];
   const rounds = Math.ceil(plan.length / 2);
   let phaseEnd = 0;
@@ -34,11 +33,11 @@ export const pushCues = (plan: Phase[], elapsedSeconds: number, activity: Activi
     }
 
     const round = Math.floor((i + 1) / 2) + 1;
-    const guide = heartRateTarget(next.type, age);
+    const { pace, effort, guide } = phaseGuidance(next.type, walker);
     cues.push({
       delaySeconds,
-      title: `${PACE[next.type]} · ${minutes(next.durationInSeconds)}`,
-      body: [effortWords(next.type), guide && `About ${guide.min}–${guide.max} bpm`, `Round ${round} of ${rounds}`]
+      title: `${pace} · ${minutes(next.durationInSeconds)}`,
+      body: [effort, guide && `About ${guide.min}–${guide.max} bpm`, `Round ${round} of ${rounds}`]
         .filter(Boolean)
         .join("\n"),
     });

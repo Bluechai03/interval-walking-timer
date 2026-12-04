@@ -1,24 +1,24 @@
 import { HeartIcon } from "@phosphor-icons/react";
-import { effortWords, heartRateTarget, LAG_NOTE, SETTLE_NOTE } from "@/lib/heart-rate";
+import { phaseGuidance } from "@/lib/phase-guidance";
 import type { Phase } from "@/lib/plan";
+import { DEFAULT_WALKER, type WalkerDetails } from "@/lib/walker-details";
 
 type Props = {
   type: Phase["type"];
   // Pulse only while the timer is running.
   pulsing: boolean;
-  // Null: not set, so there is no heart rate guide.
-  age?: number | null;
+  // A walker with nothing set if left out: no heart rate guide.
+  walker?: WalkerDetails;
 };
 
 // The heart's rhythm when there is no guide to follow. It claims no number: it is only a
 // little quicker in a fast phase.
 const PULSE_SECONDS = { fast: 0.5, slow: 0.9 } as const;
 
-// How hard the phase should feel comes first. A fast phase adds a heart rate guide once the
-// walker has set their age, with a note that heart rate lags; a slow phase has no number.
-// Inherits the phase field's text color so it reads on both backgrounds.
-export function HeartRate({ type, pulsing, age = null }: Props) {
-  const guide = heartRateTarget(type, age);
+// How hard the phase should feel comes first, then the phase guidance's heart rate guide and
+// its note when it has them. Inherits the phase field's text color so it reads on both backgrounds.
+export function HeartRate({ type, pulsing, walker = DEFAULT_WALKER }: Props) {
+  const { effort, guide, note } = phaseGuidance(type, walker);
   const beat = guide ? 60 / guide.average : PULSE_SECONDS[type];
 
   return (
@@ -31,17 +31,13 @@ export function HeartRate({ type, pulsing, age = null }: Props) {
         style={pulsing ? { animation: `heartbeat ${beat}s ease-in-out infinite` } : undefined}
       />
       <p className="text-lg leading-tight">
-        <span className="font-semibold">{effortWords(type)}</span>
-        {guide ? (
-          <>
-            <span className="block text-base">
-              About {guide.min}–{guide.max} bpm, for age {age}
-            </span>
-            <span className="block text-base">{LAG_NOTE}</span>
-          </>
-        ) : type === "slow" ? (
-          <span className="block text-base">{SETTLE_NOTE}</span>
-        ) : null}
+        <span className="font-semibold">{effort}</span>
+        {guide && (
+          <span className="block text-base">
+            About {guide.min}–{guide.max} bpm, for age {walker.age}
+          </span>
+        )}
+        {note && <span className="block text-base">{note}</span>}
       </p>
     </div>
   );

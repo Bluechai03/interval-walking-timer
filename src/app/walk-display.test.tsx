@@ -44,20 +44,20 @@ describe("WalkDisplay words", () => {
     ["elliptical", "Push harder", "Ease off"],
     ["bike", "Pedal hard", "Pedal easy"],
   ])("uses the %s's own words", (activity, fast, slow) => {
-    show({ activity });
+    show({ walker: { activity, age: null } });
     expect(screen.getByText(fast)).toBeTruthy();
     cleanup();
-    show({ activity, phaseIndex: 1 });
+    show({ walker: { activity, age: null }, phaseIndex: 1 });
     expect(screen.getByText(slow)).toBeTruthy();
   });
 
   it("keeps Get ready the same for every activity", () => {
-    show({ activity: "elliptical", counting: true, getReadyLeft: 4 });
+    show({ walker: { activity: "elliptical", age: null }, counting: true, getReadyLeft: 4 });
     expect(screen.getByText("Get ready")).toBeTruthy();
   });
 
   it("ends with the right words, for the screen and for screen readers", () => {
-    show({ done: true, running: false, activity: "elliptical" });
+    show({ done: true, running: false, walker: { activity: "elliptical", age: null } });
     expect(screen.getByText("Workout complete")).toBeTruthy();
     expect(screen.getByText("Total time")).toBeTruthy();
     expect(screen.getByRole("timer").getAttribute("aria-label")).toBe("6:00 in total");

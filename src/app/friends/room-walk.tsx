@@ -9,6 +9,7 @@ import { leaveRoom, type Room } from "@/lib/rooms";
 import { primeAudio, useCues } from "@/lib/use-cues";
 import { useMuted } from "@/lib/use-muted";
 import { useReminderLink } from "@/lib/use-reminder-link";
+import { useWalkerDetails } from "@/lib/use-walker-details";
 import { useWalkReminders } from "@/lib/use-walk-reminders";
 import { useRoomTimer } from "@/lib/use-room-timer";
 import { useOffsetOrFallback } from "@/lib/use-server-offset";
@@ -67,6 +68,8 @@ function Walking({
   );
   const plan = useMemo(() => buildPlan(config), [config]);
   const activity = parseActivity(room.activity);
+  // The host picks the Activity for everyone; the member's age is their own.
+  const walker = useWalkerDetails({ crewActivity: activity });
   const timer = useRoomTimer(plan, startAt, offset);
   const { phaseIndex, secondsLeft, fractionLeft, done, running, getReadyLeft, elapsedSeconds } = timer;
   const counting = getReadyLeft > 0;
@@ -83,7 +86,7 @@ function Walking({
     secondsLeft,
     muted,
     getReadyLeft,
-    activity,
+    walker,
   });
 
   // Reminders follow the room's clock, so a late joiner's match everyone else's.
@@ -91,7 +94,7 @@ function Walking({
   const walkReminders = useWalkReminders({
     remindersOn: reminderLink.state === "on",
     config: { ...config },
-    activity,
+    walker,
     elapsedSeconds,
     ready: true,
     running: running && !counting,
@@ -171,7 +174,7 @@ function Walking({
         running={running}
         muted={muted}
         onToggleMute={() => setMuted(!muted)}
-        activity={activity}
+        walker={walker}
       />
 
       {!connected && (

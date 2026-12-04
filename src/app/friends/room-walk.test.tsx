@@ -2,6 +2,8 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Room } from "@/lib/rooms";
 import { RoomWalk } from "./room-walk";
+import { forgetMemory } from "@/lib/phone-store";
+import { setSetting } from "@/lib/settings";
 
 const offset = vi.hoisted(() => ({ value: 0 as number | null, approximate: false }));
 const push = vi.hoisted(() => vi.fn());
@@ -38,7 +40,7 @@ vi.mock("@/lib/use-walk-reminders", () => ({ useWalkReminders }));
 vi.mock("@/lib/use-wake-lock", () => ({ useWakeLock: () => {} }));
 
 const NOW = Date.parse("2026-11-17T10:00:00Z");
-const room = (startOffsetSeconds: number): Room => ({
+const room = (startOffsetSeconds: number, over: Partial<Room> = {}): Room => ({
   id: "r1",
   code: "BCDF",
   host_id: "host",
@@ -49,6 +51,7 @@ const room = (startOffsetSeconds: number): Room => ({
   get_ready_seconds: 5,
   activity: "walk",
   start_at: new Date(NOW + startOffsetSeconds * 1000).toISOString(),
+  ...over,
 });
 
 beforeEach(() => {
@@ -57,6 +60,7 @@ beforeEach(() => {
   offset.value = 0;
   offset.approximate = false;
   localStorage.clear();
+  forgetMemory();
   Object.assign(watchState, { ios: false, standalone: true, start: "", end: "", delay: 6 });
 });
 afterEach(() => {
@@ -121,6 +125,35 @@ describe("RoomWalk", () => {
         done: false,
       }),
     );
+  });
+
+  it("gives a Crew member their own heart rate guide from their own age, in a fast phase", () => {
+    setSetting("age", 23);
+    render(<RoomWalk room={room(-10)} roomId="r1" />);
+    expect(screen.getByText("About 135–155 bpm, for age 23")).toBeTruthy();
+    expect(screen.getByText("Heart rate lags, so go by effort first.")).toBeTruthy();
+  });
+
+  it("shows no heart rate guide until the member has set an age", () => {
+    render(<RoomWalk room={room(-10)} roomId="r1" />);
+    expect(screen.getByText("Brisk: short sentences only")).toBeTruthy();
+    expect(screen.queryByText(/bpm/)).toBeNull();
+  });
+
+  it("takes the host's Activity for everyone, whatever the member has chosen for themselves", () => {
+    setSetting("activity", "bike");
+    render(<RoomWalk room={room(-10, { activity: "elliptical" })} roomId="r1" />);
+    expect(screen.getByText("Push harder")).toBeTruthy();
+    expect(screen.queryByText("Pedal hard")).toBeNull();
+  });
+
+  it("hands the member's own age and the host's Activity on to the cues and the reminders", () => {
+    setSetting("age", 41);
+    setSetting("activity", "bike");
+    render(<RoomWalk room={room(-10, { activity: "elliptical" })} roomId="r1" />);
+    const walker = { age: 41, activity: "elliptical" };
+    expect(useCues).toHaveBeenLastCalledWith(expect.objectContaining({ walker }));
+    expect(useWalkReminders).toHaveBeenLastCalledWith(expect.objectContaining({ walker }));
   });
 
   it("schedules a walk's reminders only when the Reminder link says reminders are on", () => {
