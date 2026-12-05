@@ -91,6 +91,12 @@ function Walking({
   // tapped for, which is why the button below is always there too. Someone who joins
   // after the start would be late, so they use the button.
   const autoLaunched = useRef(false);
+  // The walk can begin sooner than the Watch needs to start. Worked out once, as the screen
+  // comes up, so the note does not vanish as the countdown runs down.
+  const [watchWillBeLate] = useState(() => {
+    const untilStartMs = Date.parse(startAt) - (Date.now() + offset);
+    return untilStartMs > 0 && untilStartMs < watchSetup.delaySeconds * 1000;
+  });
   const startWatch = watch.start;
   useEffect(() => {
     if (!watchSetup.on || watch.started || autoLaunched.current) return;
@@ -152,6 +158,13 @@ function Walking({
         <p className="text-sm text-page-quiet">
           Your Watch workout only starts from the Strut app on your Home Screen, so it won&apos;t
           start from this browser tab. Open Strut from your Home Screen next time.
+        </p>
+      )}
+
+      {watchSetup.on && watchWillBeLate && !done && (
+        <p role="status" className="text-sm text-page-quiet">
+          Your Watch takes {watchSetup.delaySeconds} seconds to start, and this walk begins sooner, so
+          your workout will start a little after the walk does.
         </p>
       )}
 

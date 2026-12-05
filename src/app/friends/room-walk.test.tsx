@@ -264,6 +264,22 @@ describe("RoomWalk, the Apple Watch", () => {
     expect(openShortcut).toHaveBeenCalledWith(START_URL);
   });
 
+  it("says so when the walk begins sooner than the Watch can start", () => {
+    watchOn();
+    // The Watch delay is 6 seconds.
+    render(<RoomWalk room={room(4)} roomId="r1" />);
+    expect(screen.getByText(/Your Watch takes 6 seconds to start/)).toBeTruthy();
+  });
+
+  it("says nothing when there is time, or when someone joins after the start", () => {
+    watchOn();
+    render(<RoomWalk room={room(10)} roomId="r1" />);
+    expect(screen.queryByText(/Your Watch takes/)).toBeNull();
+    cleanup();
+    render(<RoomWalk room={room(-30)} roomId="r1" />);
+    expect(screen.queryByText(/Your Watch takes/)).toBeNull();
+  });
+
   it("always offers a Start my Watch button, and the tap opens the Shortcut at once", () => {
     watchOn();
     render(<RoomWalk room={room(10)} roomId="r1" />);

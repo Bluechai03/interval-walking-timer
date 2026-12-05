@@ -24,6 +24,10 @@ export const openShortcut = (url: string): void => {
 
 // What Strut has done for the current walk. Kept in storage because the page
 // may be reloaded while the walker is away in Shortcuts.
+//
+// This is deliberately not a Setting or a Saved record in the Phone store: it must survive
+// that reload synchronously, it describes one walk rather than the walker's choices, and
+// it is read once at a time from a plain storage handle that tests can swap out.
 const FLAG_KEY = "watch-workout";
 type Flag = "started" | "ended";
 type Store = Pick<Storage, "getItem" | "setItem" | "removeItem">;
