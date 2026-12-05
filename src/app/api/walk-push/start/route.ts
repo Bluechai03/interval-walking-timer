@@ -3,6 +3,7 @@ import { walkPushes } from "../../../../../workflows/walk-pushes";
 import { sanitizePlanConfig, buildPlan, totalSeconds } from "@/lib/plan";
 import { parseWalkerDetails } from "@/lib/walker-details";
 import { pushCues } from "@/lib/push-cues";
+import { parseSubscription } from "@/lib/push-delivery";
 
 export const runtime = "nodejs";
 
@@ -11,17 +12,15 @@ const MAX_WALK_SECONDS = 4 * 60 * 60;
 
 export async function POST(request: Request) {
   const body = (await request.json().catch(() => null)) as {
-    subscription?: { endpoint?: string; keys?: { p256dh?: string; auth?: string } };
+    subscription?: unknown;
     config?: Record<string, unknown>;
     elapsedSeconds?: number;
     activity?: string;
     age?: number;
   } | null;
 
-  const sub = body?.subscription;
-  if (!sub?.endpoint?.startsWith("https://") || !sub.keys?.p256dh || !sub.keys.auth) {
-    return Response.json({ error: "Missing subscription" }, { status: 400 });
-  }
+  const sub = parseSubscription(body?.subscription);
+  if (!sub) return Response.json({ error: "Missing subscription" }, { status: 400 });
 
   const plan = buildPlan(sanitizePlanConfig(body?.config ?? {}));
   if (totalSeconds(plan) > MAX_WALK_SECONDS) {
@@ -31,9 +30,6 @@ export async function POST(request: Request) {
   const cues = pushCues(plan, elapsed, parseWalkerDetails({ activity: body?.activity, age: body?.age }));
   if (cues.length === 0) return Response.json({ runId: null });
 
-  const run = await start(walkPushes, [
-    { endpoint: sub.endpoint, keys: { p256dh: sub.keys.p256dh, auth: sub.keys.auth } },
-    cues,
-  ]);
+  const run = await start(walkPushes, [sub, cues]);
   return Response.json({ runId: run.runId });
 }
