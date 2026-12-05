@@ -10,7 +10,7 @@ import { POST } from "./route";
 const post = (body: object) =>
   POST(new Request("http://localhost/api/walk-push/start", { method: "POST", body: JSON.stringify(body) }));
 
-const subscription = { endpoint: "https://push.example/abc", keys: { p256dh: "p", auth: "a" } };
+const subscription = { endpoint: "https://web.push.apple.com/abc", keys: { p256dh: "p", auth: "a" } };
 const config = { fastSeconds: 60, slowSeconds: 60, rounds: 1 };
 
 beforeEach(() => {
@@ -42,5 +42,30 @@ describe("POST /api/walk-push/start", () => {
     const response = await post({ config });
     expect(response.status).toBe(400);
     expect(start).not.toHaveBeenCalled();
+  });
+
+  it("only schedules reminders for the push services phones use, so it can't be made to send to any address", async () => {
+    for (const endpoint of [
+      "https://example.com/push",
+      "https://web.push.apple.com.evil.example/abc",
+      "https://web.push.apple.com@evil.example/abc",
+      "http://web.push.apple.com/abc",
+    ]) {
+      const response = await post({ subscription: { ...subscription, endpoint }, config, elapsedSeconds: 0 });
+      expect(response.status, endpoint).toBe(400);
+    }
+    expect(start).not.toHaveBeenCalled();
+  });
+
+  it("schedules reminders for each of the push services", async () => {
+    for (const endpoint of [
+      "https://fcm.googleapis.com/fcm/send/abc",
+      "https://updates.push.services.mozilla.com/wpush/v2/abc",
+      "https://db5p.notify.windows.com/?token=abc",
+    ]) {
+      const response = await post({ subscription: { ...subscription, endpoint }, config, elapsedSeconds: 0 });
+      expect(response.status, endpoint).toBe(200);
+    }
+    expect(start).toHaveBeenCalledTimes(3);
   });
 });

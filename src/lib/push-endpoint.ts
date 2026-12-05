@@ -1,6 +1,6 @@
 // Where a phone's push address may point. A push address is a web address the server
-// will send to, so the test route only sends to the push services phones actually use:
-// Apple's, Google's, Mozilla's and Microsoft's.
+// will send to, so the server only accepts the push services phones actually use: Apple's,
+// Google's, Mozilla's and Microsoft's. parseSubscription applies this to every route.
 const EXACT = new Set(["web.push.apple.com", "fcm.googleapis.com"]);
 const SUFFIXES = [".push.services.mozilla.com", ".notify.windows.com"];
 

@@ -50,6 +50,25 @@ describe("walkPushes", () => {
     expect(sendNotification).toHaveBeenCalledTimes(3);
   });
 
+  it("logs an address that is gone with the push service's host and the status, and nothing that identifies the phone", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    sendNotification.mockRejectedValueOnce(Object.assign(new Error("gone"), { statusCode: 410 }));
+    await walkPushes(subscription, cues);
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn).toHaveBeenCalledWith("[push] address expired", { host: "web.push.apple.com", status: 410 });
+    const logged = JSON.stringify(warn.mock.calls);
+    expect(logged).not.toContain("/abc");
+    expect(logged).not.toContain("p256dh");
+    warn.mockRestore();
+  });
+
+  it("logs nothing when every reminder is sent", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    await walkPushes(subscription, cues);
+    expect(warn).not.toHaveBeenCalled();
+    warn.mockRestore();
+  });
+
   it("fails the run on any other error, so the workflow can retry it", async () => {
     sendNotification.mockRejectedValueOnce(Object.assign(new Error("busy"), { statusCode: 503 }));
     await expect(walkPushes(subscription, cues)).rejects.toThrow("busy");
