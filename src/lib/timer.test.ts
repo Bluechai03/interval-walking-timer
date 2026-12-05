@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Phase } from "./plan";
-import { countdownLeft, getPosition } from "./timer";
+import { countdownLeft, elapsedSecondsOf, getPosition } from "./timer";
 
 const plan: Phase[] = [
   { type: "fast", durationInSeconds: 10 },
@@ -59,5 +59,17 @@ describe("countdownLeft", () => {
   it("leaves the walk on its first phase during the countdown", () => {
     expect(getPosition(plan, -3000).phaseIndex).toBe(0);
     expect(getPosition(plan, -3000).secondsLeft).toBe(10);
+  });
+});
+
+describe("elapsedSecondsOf", () => {
+  it("counts the phases before this one and the part gone of this one", () => {
+    expect(elapsedSecondsOf(plan, getPosition(plan, 0))).toBe(0);
+    // A late joiner, two seconds into the slow phase.
+    expect(elapsedSecondsOf(plan, getPosition(plan, 12_000))).toBe(12);
+  });
+
+  it("is the whole walk once it is done", () => {
+    expect(elapsedSecondsOf(plan, getPosition(plan, 99_000))).toBe(30);
   });
 });

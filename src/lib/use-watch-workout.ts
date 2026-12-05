@@ -56,10 +56,8 @@ type Options = {
   // Where the walk is: under way, and finished.
   running: boolean;
   done: boolean;
-  muted: boolean;
-  // Sound needs a tap, and often has to be asked for again after Shortcuts.
-  prime: () => void;
-  unlock: () => Promise<boolean>;
+  // Called just before the start Shortcut opens, so sound can be checked when the walker comes back.
+  onLeaveForShortcut?: () => void;
 };
 
 // Starting and ending the Apple Watch workout by running the walker's Shortcuts.
@@ -69,20 +67,17 @@ type Options = {
 //   end()    opens the end Shortcut, once per walk and only if Strut started the
 //            workout. `force` is for the walker's own tap.
 //
-// It also ends the workout itself after a walk that finished while we watched,
-// and unlocks sound with the first touch after coming back from Shortcuts.
-export const useWatchWorkout = (setup: WatchSetup, { running, done, muted, prime, unlock }: Options) => {
+// It also ends the workout itself after a walk that finished while we watched.
+export const useWatchWorkout = (setup: WatchSetup, { running, done, onLeaveForShortcut }: Options) => {
   const { ios, standalone, startShortcut, endShortcut } = setup;
   // Whether the start Shortcut has been opened during this visit.
   const [started, setStarted] = useState(false);
-  const [soundLocked, setSoundLocked] = useState(false);
-  const leftForShortcut = useRef(false);
-
+  
   const start = useCallback((): boolean => {
     const storage = store();
     const url = ios && standalone ? watchWorkoutUrl(startShortcut) : null;
     if (url && storage && markWorkoutStarted(storage)) {
-      leftForShortcut.current = true;
+      onLeaveForShortcut?.();
       setStarted(true);
       openShortcut(url);
       return true;
@@ -90,7 +85,7 @@ export const useWatchWorkout = (setup: WatchSetup, { running, done, muted, prime
     // Nothing started, so there is nothing for a later end to end.
     if (storage) clearWorkoutFlag(storage);
     return false;
-  }, [ios, standalone, startShortcut]);
+  }, [ios, standalone, startShortcut, onLeaveForShortcut]);
 
   const end = useCallback(
     (force = false) => {
@@ -114,30 +109,5 @@ export const useWatchWorkout = (setup: WatchSetup, { running, done, muted, prime
     return () => clearTimeout(id);
   }, [done, end]);
 
-  // iOS often keeps sound locked after a trip to Shortcuts; if it does, the first
-  // touch unlocks it.
-  useEffect(() => {
-    const onVisible = () => {
-      if (document.visibilityState !== "visible" || !leftForShortcut.current) return;
-      leftForShortcut.current = false;
-      if (muted) return;
-      void unlock().then((allowed) => {
-        if (!allowed) setSoundLocked(true);
-      });
-    };
-    document.addEventListener("visibilitychange", onVisible);
-    return () => document.removeEventListener("visibilitychange", onVisible);
-  }, [muted, unlock]);
-
-  useEffect(() => {
-    if (!soundLocked) return;
-    const unlockOnTouch = () => {
-      prime();
-      setSoundLocked(false);
-    };
-    document.addEventListener("pointerdown", unlockOnTouch, { once: true });
-    return () => document.removeEventListener("pointerdown", unlockOnTouch);
-  }, [soundLocked, prime]);
-
-  return { started, soundLocked, start, end };
+  return { started, start, end };
 };

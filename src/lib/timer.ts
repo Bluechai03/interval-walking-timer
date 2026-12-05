@@ -1,4 +1,4 @@
-import type { Phase } from "./plan";
+import { totalSeconds, type Phase } from "./plan";
 
 export type TimerPosition = {
   phaseIndex: number;
@@ -30,3 +30,10 @@ export const getPosition = (plan: Phase[], elapsedMs: number): TimerPosition => 
 /** Whole seconds of "get ready" left. Negative elapsed time is the countdown before the walk. */
 export const countdownLeft = (elapsedMs: number): number =>
   elapsedMs < 0 ? Math.ceil(-elapsedMs / 1000) : 0;
+
+/** Whole seconds of the walk that have gone by. A walker who joins part-way through starts above zero, and a finished walk has gone by all of it. */
+export const elapsedSecondsOf = (plan: Phase[], position: Pick<TimerPosition, "phaseIndex" | "secondsLeft" | "done">): number => {
+  if (position.done) return totalSeconds(plan);
+  const before = plan.slice(0, position.phaseIndex).reduce((sum, phase) => sum + phase.durationInSeconds, 0);
+  return before + plan[position.phaseIndex].durationInSeconds - position.secondsLeft;
+};

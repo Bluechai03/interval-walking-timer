@@ -39,7 +39,6 @@ describe("useRoomTimer", () => {
     // The walk began 12 seconds ago: two seconds into the slow phase.
     const { result } = renderHook(() => useRoomTimer(plan, at(88_000), 0));
     expect(result.current).toMatchObject({ phaseIndex: 1, secondsLeft: 8, getReadyLeft: 0, done: false });
-    expect(result.current.elapsedSeconds).toBe(12);
   });
 
   it("finishes and stops ticking", () => {

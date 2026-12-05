@@ -31,11 +31,8 @@ export const useRoomTimer = (plan: Phase[], startAt: string, offsetMs: number) =
     return () => clearInterval(id);
   }, [position.done, offsetMs, startMs]);
 
-  const totalBefore = plan.slice(0, position.phaseIndex).reduce((sum, p) => sum + p.durationInSeconds, 0);
   return {
     ...position,
-    // Late joiners arrive part-way through, so this is not always zero at the start.
-    elapsedSeconds: position.done ? 0 : totalBefore + plan[position.phaseIndex].durationInSeconds - position.secondsLeft,
     getReadyLeft: countdownLeft(elapsedMs),
     running: !position.done,
   };

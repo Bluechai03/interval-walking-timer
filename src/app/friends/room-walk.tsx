@@ -6,17 +6,14 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { parseActivity } from "@/lib/activity";
 import { buildPlan } from "@/lib/plan";
 import { leaveRoom, type Room } from "@/lib/rooms";
-import { primeAudio, useCues } from "@/lib/use-cues";
-import { useSetting } from "@/lib/settings";
-import { useReminderLink } from "@/lib/use-reminder-link";
 import { useWalkerDetails } from "@/lib/use-walker-details";
-import { useWalkReminders } from "@/lib/use-walk-reminders";
 import { useRoomTimer } from "@/lib/use-room-timer";
 import { useOffsetOrFallback } from "@/lib/use-server-offset";
-import { useWakeLock } from "@/lib/use-wake-lock";
-import { useWatchSetup, useWatchWorkout } from "@/lib/use-watch-workout";
+import { useWalkUnderWay } from "@/lib/use-walk-under-way";
+import { useWatchSetup } from "@/lib/use-watch-workout";
 import { PhaseNotifications } from "../phase-notifications";
 import { ConfirmDialog } from "./confirm-dialog";
+import { SoundLockedNote } from "../sound-locked-note";
 import { WalkDisplay } from "../walk-display";
 import { LINK, PRIMARY, SECONDARY } from "./styles";
 
@@ -71,40 +68,23 @@ function Walking({
   // The host picks the Activity for everyone; the member's age is their own.
   const walker = useWalkerDetails({ crewActivity: activity });
   const timer = useRoomTimer(plan, startAt, offset);
-  const { phaseIndex, secondsLeft, fractionLeft, done, running, getReadyLeft, elapsedSeconds } = timer;
-  const counting = getReadyLeft > 0;
-  const [muted, setMuted] = useSetting("muted");
+  const { phaseIndex, secondsLeft, fractionLeft, done, running, getReadyLeft } = timer;
   const [leaving, setLeaving] = useState(false);
   const [confirming, setConfirming] = useState(false);
 
-  const { prime, unlock } = useCues({
-    plan,
-    phaseIndex,
-    running: running && !counting,
-    started: !counting,
-    done,
-    secondsLeft,
-    muted,
-    getReadyLeft,
-    walker,
-  });
-
-  // Reminders follow the room's clock, so a late joiner's match everyone else's.
-  const reminderLink = useReminderLink();
-  const walkReminders = useWalkReminders({
-    remindersOn: reminderLink.state === "on",
-    config: { ...config },
-    walker,
-    elapsedSeconds,
-    ready: true,
-    running: running && !counting,
-    done,
-  });
-  useWakeLock(running && reminderLink.state !== "on");
-
-  // The Apple Watch workout, through the walker's Shortcuts.
+  // The Apple Watch workout is through the walker's Shortcuts.
   const watchSetup = useWatchSetup();
-  const watch = useWatchWorkout(watchSetup, { running, done, muted, prime, unlock });
+  // Reminders follow the room's clock, so a late joiner's match everyone else's.
+  const { counting, muted, setMuted, soundLocked, reminderLink, walkReminders, watch } = useWalkUnderWay({
+    plan,
+    config,
+    walker,
+    position: timer,
+    started: true,
+    watchSetup,
+    // Joining or starting usually gave sound a tap, but a walk can begin with none.
+    unlockSoundOnArrival: true,
+  });
 
   // Try to open the Shortcut by itself, one Watch delay before the walk begins, so
   // the workout and the walk start on the same beat. iOS may refuse a launch nobody
@@ -123,29 +103,6 @@ function Walking({
     }, wait);
     return () => clearTimeout(id);
   }, [watchSetup.on, watchSetup.delaySeconds, watch.started, startAt, offset, startWatch]);
-
-  // Sound needs a tap on this phone. Joining or starting usually gave it; if
-  // not, the first touch anywhere does.
-  const [soundLocked, setSoundLocked] = useState(false);
-  useEffect(() => {
-    if (muted) return;
-    let active = true;
-    void unlock().then((allowed) => {
-      if (active && !allowed) setSoundLocked(true);
-    });
-    return () => {
-      active = false;
-    };
-  }, [muted, unlock]);
-  useEffect(() => {
-    if (!soundLocked) return;
-    const onTouch = () => {
-      primeAudio();
-      setSoundLocked(false);
-    };
-    document.addEventListener("pointerdown", onTouch, { once: true });
-    return () => document.removeEventListener("pointerdown", onTouch);
-  }, [soundLocked]);
 
   const leave = async () => {
     setLeaving(true);
@@ -189,13 +146,7 @@ function Walking({
         </p>
       )}
 
-      {watch.soundLocked ? (
-        <p className="text-sm text-page-quiet">
-          Tap anywhere to turn sound on. iOS keeps it off after a trip to Shortcuts.
-        </p>
-      ) : (
-        soundLocked && <p className="text-sm text-page-quiet">Tap anywhere to turn sound on.</p>
-      )}
+      <SoundLockedNote reason={soundLocked} className="text-sm text-page-quiet" />
 
       {watchSetup.blockedInBrowser && !done && (
         <p className="text-sm text-page-quiet">

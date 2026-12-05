@@ -19,15 +19,13 @@ vi.mock("./watch-workout", async (importOriginal) => ({
 const START_URL = "shortcuts://run-shortcut?name=Strut%20Outdoor";
 const END_URL = "shortcuts://run-shortcut?name=Strut%20End";
 
-type Walk = { running: boolean; done: boolean; muted?: boolean };
-const prime = vi.fn();
-const unlock = vi.fn(async () => true);
+type Walk = { running: boolean; done: boolean };
 
 const setup = (walk: Walk) =>
   renderHook(
     (props: Walk) => {
       const watchSetup = useWatchSetup();
-      return { setup: watchSetup, watch: useWatchWorkout(watchSetup, { muted: false, prime, unlock, ...props }) };
+      return { setup: watchSetup, watch: useWatchWorkout(watchSetup, props) };
     },
     { initialProps: walk },
   );
@@ -39,7 +37,6 @@ beforeEach(() => {
   watchState.standalone = true;
   watchState.start = "Strut Outdoor";
   watchState.end = "Strut End";
-  unlock.mockResolvedValue(true);
 });
 afterEach(() => {
   vi.useRealTimers();
@@ -170,27 +167,4 @@ describe("ending by itself", () => {
     act(() => vi.advanceTimersByTime(5_000));
     expect(openShortcut).not.toHaveBeenCalled();
   });
-});
-
-describe("sound after Shortcuts", () => {
-  const comeBack = () => {
-    Object.defineProperty(document, "visibilityState", { value: "visible", configurable: true });
-    document.dispatchEvent(new Event("visibilitychange"));
-  };
-
-  it("asks for a touch when iOS keeps sound locked, and unlocks on the first one", async () => {
-    unlock.mockResolvedValue(false);
-    const { result } = setup({ running: true, done: false });
-    act(() => {
-      result.current.watch.start();
-    });
-    await act(async () => comeBack());
-    expect(result.current.watch.soundLocked).toBe(true);
-    act(() => {
-      document.dispatchEvent(new Event("pointerdown"));
-    });
-    expect(prime).toHaveBeenCalled();
-    expect(result.current.watch.soundLocked).toBe(false);
-  });
-
 });
