@@ -5,7 +5,7 @@ const setVapidDetails = vi.hoisted(() => vi.fn());
 
 vi.mock("web-push", () => ({ default: { sendNotification, setVapidDetails } }));
 
-import { parseSubscription, sendPush } from "./push-delivery";
+import { parseSubscription, pushServiceHost, sendPush } from "./push-delivery";
 
 const subscription = { endpoint: "https://web.push.apple.com/abc", keys: { p256dh: "p", auth: "a" } };
 const reminder = { title: "Walk fast · 3 min", body: "Round 1 of 2", tag: "phase-1" };
@@ -22,6 +22,29 @@ beforeEach(() => {
 describe("parseSubscription", () => {
   it("keeps an https address with both keys, and drops anything else sent along with it", () => {
     expect(parseSubscription({ ...subscription, expirationTime: null, extra: "x" })).toEqual(subscription);
+  });
+
+  it("keeps the address of each push service phones use", () => {
+    for (const endpoint of [
+      "https://web.push.apple.com/abc",
+      "https://fcm.googleapis.com/fcm/send/abc",
+      "https://updates.push.services.mozilla.com/wpush/v2/abc",
+      "https://db5p.notify.windows.com/?token=abc",
+    ]) {
+      expect(parseSubscription({ endpoint, keys: subscription.keys })?.endpoint, endpoint).toBe(endpoint);
+    }
+  });
+
+  it("is null for an address that is not a push service, however it is dressed up", () => {
+    for (const endpoint of [
+      "https://example.com/push",
+      "https://web.push.apple.com.evil.example/abc",
+      "https://web.push.apple.com@evil.example/abc",
+      "https://user:pass@web.push.apple.com/abc",
+      "https://web.push.apple.com:8443/abc",
+    ]) {
+      expect(parseSubscription({ endpoint, keys: subscription.keys }), endpoint).toBeNull();
+    }
   });
 
   it("is null for anything that is not a subscription", () => {
@@ -67,5 +90,15 @@ describe("sendPush", () => {
     });
     await expect(sendPush(subscription, reminder)).rejects.toThrow("No key");
     expect(sendNotification).not.toHaveBeenCalled();
+  });
+});
+
+describe("pushServiceHost", () => {
+  it("is the push service's host and nothing that identifies a phone", () => {
+    expect(pushServiceHost("https://web.push.apple.com/QAbc123/secret-part?x=1")).toBe("web.push.apple.com");
+  });
+
+  it("is unknown for something that is not an address", () => {
+    expect(pushServiceHost("not an address")).toBe("unknown");
   });
 });

@@ -1,5 +1,4 @@
 import { parseSubscription, sendPush } from "@/lib/push-delivery";
-import { isPushServiceEndpoint } from "@/lib/push-endpoint";
 import { createRateLimit } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
@@ -14,11 +13,7 @@ export async function POST(request: Request) {
   const body = (await request.json().catch(() => null)) as { subscription?: unknown } | null;
 
   const sub = parseSubscription(body?.subscription);
-  // Only addresses of real push services, so this can't be used to make the server call
-  // any web address it is given.
-  if (!sub || !isPushServiceEndpoint(sub.endpoint)) {
-    return Response.json({ error: "Missing subscription" }, { status: 400 });
-  }
+  if (!sub) return Response.json({ error: "Missing subscription" }, { status: 400 });
   if (!limit.allow(sub.endpoint)) return Response.json({ result: "too-many" }, { status: 429 });
 
   try {

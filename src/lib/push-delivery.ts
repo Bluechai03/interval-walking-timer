@@ -1,14 +1,16 @@
 import type { PushSubscription } from "web-push";
+import { isPushServiceEndpoint } from "./push-endpoint";
 
 // Sending a reminder to a phone through its push service. The routes and the workflow all
 // go through here, so the VAPID setup, the time to live and what counts as a gone address
 // are written once. Server side only.
 
-// A subscription as the phone sends it, if it is one: an https address and the two keys.
-// Anything else is null.
+// A subscription as the phone sends it, if it is one: the address of a real push service (Apple,
+// Google, Mozilla or Microsoft) and the two keys. The server sends to this address, so it must not
+// be any web address it is handed. Anything else is null.
 export const parseSubscription = (input: unknown): PushSubscription | null => {
   const sub = input as { endpoint?: unknown; keys?: { p256dh?: unknown; auth?: unknown } } | null | undefined;
-  if (typeof sub?.endpoint !== "string" || !sub.endpoint.startsWith("https://")) return null;
+  if (typeof sub?.endpoint !== "string" || !isPushServiceEndpoint(sub.endpoint)) return null;
   const { p256dh, auth } = sub.keys ?? {};
   if (typeof p256dh !== "string" || p256dh === "" || typeof auth !== "string" || auth === "") return null;
   return { endpoint: sub.endpoint, keys: { p256dh, auth } };
@@ -35,5 +37,15 @@ export const sendPush = async (subscription: PushSubscription, reminder: Reminde
     const status = (error as { statusCode?: number }).statusCode;
     if (status === 404 || status === 410) return { result: "expired", status };
     throw error;
+  }
+};
+
+// Which push service an address belongs to, for the log: the host and nothing else, since the rest
+// of the address identifies a phone.
+export const pushServiceHost = (endpoint: string): string => {
+  try {
+    return new URL(endpoint).host;
+  } catch {
+    return "unknown";
   }
 };
