@@ -1,16 +1,16 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { forgetMemory } from "./phone-store";
 import { useWatchSetup, useWatchWorkout } from "./use-watch-workout";
 
-const watchState = vi.hoisted(() => ({ ios: true, standalone: true, start: "Strut Outdoor", end: "Strut End", delay: 6 }));
+const watchState = vi.hoisted(() => ({ ios: true, standalone: true, start: "Strut Outdoor", end: "Strut End" }));
 const openShortcut = vi.hoisted(() => vi.fn());
 
 vi.mock("./use-ios", () => ({ useIos: () => watchState.ios }));
 vi.mock("./use-standalone", () => ({ useStandalone: () => watchState.standalone }));
-vi.mock("./use-shortcut-name", () => ({
+vi.mock("./use-watch-shortcuts", () => ({
   useWatchShortcuts: () => ({ startShortcut: watchState.start, endShortcut: watchState.end }),
 }));
-vi.mock("./use-watch-delay", () => ({ useWatchDelay: () => ({ seconds: watchState.delay }) }));
 vi.mock("./watch-workout", async (importOriginal) => ({
   ...(await importOriginal<typeof import("./watch-workout")>()),
   openShortcut,
@@ -34,11 +34,11 @@ const setup = (walk: Walk) =>
 
 beforeEach(() => {
   localStorage.clear();
+  forgetMemory();
   watchState.ios = true;
   watchState.standalone = true;
   watchState.start = "Strut Outdoor";
   watchState.end = "Strut End";
-  watchState.delay = 6;
   unlock.mockResolvedValue(true);
 });
 afterEach(() => {

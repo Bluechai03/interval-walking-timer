@@ -7,7 +7,7 @@ import { parseActivity } from "@/lib/activity";
 import { buildPlan } from "@/lib/plan";
 import { leaveRoom, type Room } from "@/lib/rooms";
 import { primeAudio, useCues } from "@/lib/use-cues";
-import { useMuted } from "@/lib/use-muted";
+import { useSetting } from "@/lib/settings";
 import { useReminderLink } from "@/lib/use-reminder-link";
 import { useWalkerDetails } from "@/lib/use-walker-details";
 import { useWalkReminders } from "@/lib/use-walk-reminders";
@@ -73,7 +73,7 @@ function Walking({
   const timer = useRoomTimer(plan, startAt, offset);
   const { phaseIndex, secondsLeft, fractionLeft, done, running, getReadyLeft, elapsedSeconds } = timer;
   const counting = getReadyLeft > 0;
-  const { muted, setMuted } = useMuted();
+  const [muted, setMuted] = useSetting("muted");
   const [leaving, setLeaving] = useState(false);
   const [confirming, setConfirming] = useState(false);
 

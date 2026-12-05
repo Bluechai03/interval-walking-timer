@@ -118,3 +118,22 @@ describe("useSetting", () => {
     expect(localStorage.getItem("age")).toBeNull();
   });
 });
+
+describe("parseGetReady", () => {
+  it("allows 0 to turn it off", async () => {
+    const { parseGetReady } = await fresh();
+    expect(parseGetReady("0")).toBe(0);
+  });
+
+  it("falls back for values out of range or not whole numbers", async () => {
+    const { parseGetReady, DEFAULT_GET_READY_SECONDS } = await fresh();
+    for (const bad of ["-1", "31", "2.5", "abc"]) expect(parseGetReady(bad), bad).toBe(DEFAULT_GET_READY_SECONDS);
+  });
+});
+
+describe("parseWatchDelay", () => {
+  it("falls back for anything out of range or not whole", async () => {
+    const { parseWatchDelay, DEFAULT_WATCH_DELAY_SECONDS } = await fresh();
+    for (const bad of ["-1", "31", "4.5", "soon"]) expect(parseWatchDelay(bad), bad).toBe(DEFAULT_WATCH_DELAY_SECONDS);
+  });
+});

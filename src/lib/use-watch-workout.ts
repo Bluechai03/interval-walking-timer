@@ -3,8 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useIos } from "./use-ios";
 import { useStandalone } from "./use-standalone";
-import { useWatchShortcuts } from "./use-shortcut-name";
-import { useWatchDelay } from "./use-watch-delay";
+import { useSetting } from "./settings";
+import { useWatchShortcuts } from "./use-watch-shortcuts";
 import {
   clearWorkoutFlag,
   markWorkoutStarted,
@@ -31,7 +31,7 @@ export const useWatchSetup = () => {
   const ios = useIos();
   const standalone = useStandalone();
   const { startShortcut, endShortcut } = useWatchShortcuts();
-  const { seconds: delaySeconds } = useWatchDelay();
+  const [delaySeconds] = useSetting("watchDelay");
   return {
     ios,
     standalone,

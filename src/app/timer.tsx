@@ -6,11 +6,9 @@ import { useMemo, useState } from "react";
 import { buildPlan } from "@/lib/plan";
 import { useWalkerDetails } from "@/lib/use-walker-details";
 import { useCues } from "@/lib/use-cues";
-import { useMuted } from "@/lib/use-muted";
+import { useSetting } from "@/lib/settings";
 import { useReminderLink } from "@/lib/use-reminder-link";
 import { useWalkReminders } from "@/lib/use-walk-reminders";
-import { usePlanConfig } from "@/lib/use-plan-config";
-import { useGetReady } from "@/lib/use-get-ready";
 import { useTimer } from "@/lib/use-timer";
 import { useWakeLock } from "@/lib/use-wake-lock";
 import { useWatchSetup, useWatchWorkout } from "@/lib/use-watch-workout";
@@ -26,8 +24,8 @@ const BUTTON =
   "flex h-16 flex-1 items-center justify-center gap-2 rounded-lg text-xl font-semibold transition-[colors,transform] motion-safe:active:scale-[0.98] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-page-ink disabled:opacity-40";
 
 export function Timer() {
-  const { config, setConfig } = usePlanConfig();
-  const getReady = useGetReady();
+  const [config, setConfig] = useSetting("plan");
+  const [getReadySeconds] = useSetting("getReady");
   const walker = useWalkerDetails();
   // Which way the walk screen glides when a tap changes whether the header is there.
   const [glide, setGlide] = useState<"up" | "down" | null>(null);
@@ -37,7 +35,7 @@ export function Timer() {
   // With the Watch workout on, the countdown lasts as long as the Watch takes to
   // start, so the workout and the walk begin on the same beat.
   const watchOn = watchSetup.on;
-  const countdownSeconds = watchOn ? watchSetup.delaySeconds : getReady.seconds;
+  const countdownSeconds = watchOn ? watchSetup.delaySeconds : getReadySeconds;
   const plan = useMemo(() => buildPlan(config), [config]);
   const {
     phaseIndex,
@@ -52,7 +50,7 @@ export function Timer() {
     pause,
     reset,
   } = useTimer(plan, countdownSeconds);
-  const { muted, setMuted } = useMuted();
+  const [muted, setMuted] = useSetting("muted");
   const counting = getReadyLeft > 0;
   // The walk's cues and reminders begin when the countdown ends.
   const { prime, unlock } = useCues({
