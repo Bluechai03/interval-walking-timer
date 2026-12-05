@@ -4,9 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { checkName, NAME_LIMITS, suggestNickname } from "@/lib/name-rules";
 import { deleteMyData, fetchDisplayName, saveDisplayName } from "@/lib/profile";
-import { usePlanConfig } from "@/lib/use-plan-config";
 import { useSetting } from "@/lib/settings";
-import { useGetReady } from "@/lib/use-get-ready";
 import { createRoom, isCompleteCode, joinRoom, normalizeCode, roomCountdownSeconds } from "@/lib/rooms";
 import { signInAsGuest, useAuth } from "@/lib/use-auth";
 import { primeAudio } from "@/lib/use-cues";
@@ -203,8 +201,8 @@ function Notice({ children, id }: { children: React.ReactNode; id?: string }) {
 // Start a crew of your own, or type the four letters a friend gave you.
 function RoomActions({ name }: { name: string }) {
   const router = useRouter();
-  const { config } = usePlanConfig();
-  const getReady = useGetReady();
+  const [config] = useSetting("plan");
+  const [getReadySeconds] = useSetting("getReady");
   const [activity] = useSetting("activity");
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
@@ -218,7 +216,7 @@ function RoomActions({ name }: { name: string }) {
     setBusy(true);
     setMessage(null);
     const result = await createRoom(
-      { fast: config.fastSeconds, slow: config.slowSeconds, rounds: config.rounds, getReady: roomCountdownSeconds(getReady.seconds), activity },
+      { fast: config.fastSeconds, slow: config.slowSeconds, rounds: config.rounds, getReady: roomCountdownSeconds(getReadySeconds), activity },
       name,
     );
     if (!result.ok) {

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { ACTIVITY_IDS, type ActivityId, activityWords, isActivity } from "@/lib/activity";
 import { AGE_LIMITS } from "@/lib/heart-rate";
-import { GET_READY_LIMITS } from "@/lib/use-get-ready";
+import { GET_READY_LIMITS } from "@/lib/settings";
 
 type Props = {
   disabled: boolean;

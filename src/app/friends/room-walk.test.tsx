@@ -8,7 +8,7 @@ import { setSetting } from "@/lib/settings";
 const offset = vi.hoisted(() => ({ value: 0 as number | null, approximate: false }));
 const push = vi.hoisted(() => vi.fn());
 const leaveRoom = vi.hoisted(() => vi.fn());
-const watchState = vi.hoisted(() => ({ ios: false, standalone: true, start: "", end: "", delay: 6 }));
+const watchState = vi.hoisted(() => ({ ios: false, standalone: true, start: "", end: "" }));
 const openShortcut = vi.hoisted(() => vi.fn());
 const useCues = vi.hoisted(() => vi.fn(() => ({ prime: () => {}, unlock: () => Promise.resolve(true) })));
 const linkOff = { state: "off", shouldAsk: false, enable: () => {}, disable: () => {}, dismissAsk: () => {}, testResult: "idle", sendTest: () => {} };
@@ -26,10 +26,9 @@ vi.mock("@/lib/rooms", async (importOriginal) => ({
 }));
 vi.mock("@/lib/use-ios", () => ({ useIos: () => watchState.ios }));
 vi.mock("@/lib/use-standalone", () => ({ useStandalone: () => watchState.standalone }));
-vi.mock("@/lib/use-shortcut-name", () => ({
+vi.mock("@/lib/use-watch-shortcuts", () => ({
   useWatchShortcuts: () => ({ startShortcut: watchState.start, endShortcut: watchState.end }),
 }));
-vi.mock("@/lib/use-watch-delay", () => ({ useWatchDelay: () => ({ seconds: watchState.delay }) }));
 vi.mock("@/lib/watch-workout", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/watch-workout")>()),
   openShortcut,
@@ -61,7 +60,7 @@ beforeEach(() => {
   offset.approximate = false;
   localStorage.clear();
   forgetMemory();
-  Object.assign(watchState, { ios: false, standalone: true, start: "", end: "", delay: 6 });
+  Object.assign(watchState, { ios: false, standalone: true, start: "", end: "" });
 });
 afterEach(() => {
   cleanup();
@@ -263,6 +262,22 @@ describe("RoomWalk, the Apple Watch", () => {
     act(() => vi.advanceTimersByTime(200));
     expect(openShortcut).toHaveBeenCalledTimes(1);
     expect(openShortcut).toHaveBeenCalledWith(START_URL);
+  });
+
+  it("says so when the walk begins sooner than the Watch can start", () => {
+    watchOn();
+    // The Watch delay is 6 seconds.
+    render(<RoomWalk room={room(4)} roomId="r1" />);
+    expect(screen.getByText(/Your Watch takes 6 seconds to start/)).toBeTruthy();
+  });
+
+  it("says nothing when there is time, or when someone joins after the start", () => {
+    watchOn();
+    render(<RoomWalk room={room(10)} roomId="r1" />);
+    expect(screen.queryByText(/Your Watch takes/)).toBeNull();
+    cleanup();
+    render(<RoomWalk room={room(-30)} roomId="r1" />);
+    expect(screen.queryByText(/Your Watch takes/)).toBeNull();
   });
 
   it("always offers a Start my Watch button, and the tap opens the Shortcut at once", () => {

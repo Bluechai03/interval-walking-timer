@@ -1,7 +1,6 @@
 "use client";
 
 import { useSetting } from "@/lib/settings";
-import { useGetReady } from "@/lib/use-get-ready";
 import { useReminderLink } from "@/lib/use-reminder-link";
 import { useWalkInProgress } from "@/lib/use-walk-in-progress";
 import { useWatchSetup } from "@/lib/use-watch-workout";
@@ -13,7 +12,7 @@ import { WatchWorkoutSetting } from "../watch-workout-setting";
 // Everything that is set once and left: the activity, the countdown, the age for
 // the heart rate, the lock-screen reminders and the Apple Watch.
 export function SettingsScreen() {
-  const getReady = useGetReady();
+  const [getReadySeconds, setGetReadySeconds] = useSetting("getReady");
   const [activity, setActivity] = useSetting("activity");
   const [age, setAge] = useSetting("age");
   const watchSetup = useWatchSetup();
@@ -33,9 +32,9 @@ export function SettingsScreen() {
         onActivityChange={setActivity}
         age={age}
         onAgeChange={setAge}
-        getReadySeconds={getReady.seconds}
+        getReadySeconds={getReadySeconds}
         getReadyFromWatch={watchSetup.on}
-        onGetReadyChange={getReady.setSeconds}
+        onGetReadyChange={setGetReadySeconds}
       />
 
       <section aria-labelledby="reminders-heading" className="flex flex-col gap-3">

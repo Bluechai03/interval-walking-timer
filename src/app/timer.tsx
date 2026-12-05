@@ -5,19 +5,15 @@ import { CheckIcon } from "@phosphor-icons/react";
 import { useMemo, useState } from "react";
 import { buildPlan } from "@/lib/plan";
 import { useWalkerDetails } from "@/lib/use-walker-details";
-import { useCues } from "@/lib/use-cues";
-import { useMuted } from "@/lib/use-muted";
-import { useReminderLink } from "@/lib/use-reminder-link";
-import { useWalkReminders } from "@/lib/use-walk-reminders";
-import { usePlanConfig } from "@/lib/use-plan-config";
-import { useGetReady } from "@/lib/use-get-ready";
+import { useSetting } from "@/lib/settings";
 import { useTimer } from "@/lib/use-timer";
-import { useWakeLock } from "@/lib/use-wake-lock";
-import { useWatchSetup, useWatchWorkout } from "@/lib/use-watch-workout";
+import { useWalkUnderWay } from "@/lib/use-walk-under-way";
+import { useWatchSetup } from "@/lib/use-watch-workout";
 import { AboutDialog } from "./about-dialog";
 import { BottomTabs } from "./bottom-tabs";
 import { PhaseNotifications } from "./phase-notifications";
 import { ReadyCard } from "./ready-card";
+import { SoundLockedNote } from "./sound-locked-note";
 import { WalkDisplay } from "./walk-display";
 import { AgePrompt } from "./age-prompt";
 import { WatchReturnHint } from "./watch-return-hint";
@@ -26,8 +22,8 @@ const BUTTON =
   "flex h-16 flex-1 items-center justify-center gap-2 rounded-lg text-xl font-semibold transition-[colors,transform] motion-safe:active:scale-[0.98] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-page-ink disabled:opacity-40";
 
 export function Timer() {
-  const { config, setConfig } = usePlanConfig();
-  const getReady = useGetReady();
+  const [config, setConfig] = useSetting("plan");
+  const [getReadySeconds] = useSetting("getReady");
   const walker = useWalkerDetails();
   // Which way the walk screen glides when a tap changes whether the header is there.
   const [glide, setGlide] = useState<"up" | "down" | null>(null);
@@ -37,7 +33,7 @@ export function Timer() {
   // With the Watch workout on, the countdown lasts as long as the Watch takes to
   // start, so the workout and the walk begin on the same beat.
   const watchOn = watchSetup.on;
-  const countdownSeconds = watchOn ? watchSetup.delaySeconds : getReady.seconds;
+  const countdownSeconds = watchOn ? watchSetup.delaySeconds : getReadySeconds;
   const plan = useMemo(() => buildPlan(config), [config]);
   const {
     phaseIndex,
@@ -52,41 +48,19 @@ export function Timer() {
     pause,
     reset,
   } = useTimer(plan, countdownSeconds);
-  const { muted, setMuted } = useMuted();
-  const counting = getReadyLeft > 0;
-  // The walk's cues and reminders begin when the countdown ends.
-  const { prime, unlock } = useCues({
+  const { counting, muted, setMuted, prime, soundLocked, reminderLink, walkReminders, watch } = useWalkUnderWay({
     plan,
-    phaseIndex,
-    running: running && !counting,
-    started: started && !counting,
-    done,
-    secondsLeft,
-    muted,
-    getReadyLeft,
-    walker,
-  });
-  const elapsedSeconds =
-    plan.slice(0, phaseIndex).reduce((sum, p) => sum + p.durationInSeconds, 0) +
-    (done ? 0 : plan[phaseIndex].durationInSeconds - secondsLeft);
-  const reminderLink = useReminderLink();
-  const walkReminders = useWalkReminders({
-    remindersOn: reminderLink.state === "on",
     config,
     walker,
-    elapsedSeconds,
+    position: { phaseIndex, secondsLeft, getReadyLeft, running, done },
+    started,
     ready,
-    running: running && !counting,
-    done,
+    watchSetup,
+    // The Start tap has already unlocked sound.
+    unlockSoundOnArrival: false,
   });
-  // With reminders on, the phone can lock and still cue the walker.
-  useWakeLock(running && reminderLink.state !== "on");
   // Between Start and the finish the header is out of the way.
   const walking = started && !done;
-
-  // Start and end the Watch workout through the walker's Shortcuts. Start opens
-  // the Shortcut from this app, so it is still the same walk when they switch back.
-  const watch = useWatchWorkout(watchSetup, { running, done, muted, prime, unlock });
 
   return (
     <div className={`relative flex w-full flex-col gap-8 ${walking ? "" : "pb-[calc(5.5rem+env(safe-area-inset-bottom))]"}`}>
@@ -243,11 +217,7 @@ export function Timer() {
           </p>
         )}
         <WatchReturnHint watchOn={watchOn} started={started} walking={walking} leftForShortcut={watch.started} />
-        {watch.soundLocked && (
-          <p role="status" className="px-4 text-sm text-page-quiet sm:px-0">
-            Tap anywhere to turn sound on. iOS keeps it off after a trip to Shortcuts.
-          </p>
-        )}
+        <SoundLockedNote reason={soundLocked} className="px-4 text-sm text-page-quiet sm:px-0" />
 
         <PhaseNotifications
           state={reminderLink.state}

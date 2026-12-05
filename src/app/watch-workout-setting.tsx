@@ -1,17 +1,17 @@
 "use client";
 
 import { useIos } from "@/lib/use-ios";
-import { useWatchDelay, WATCH_DELAY_LIMITS } from "@/lib/use-watch-delay";
+import { useSetting, WATCH_DELAY_LIMITS } from "@/lib/settings";
 import {
   DEFAULT_END_SHORTCUT,
   DEFAULT_START_SHORTCUT,
   useWatchShortcuts,
-} from "@/lib/use-shortcut-name";
+} from "@/lib/use-watch-shortcuts";
 
 // Only offered on iPhone and iPad, where Shortcuts exists.
 export function WatchWorkoutSetting() {
   const ios = useIos();
-  const delay = useWatchDelay();
+  const [delaySeconds, setDelaySeconds] = useSetting("watchDelay");
   const { enabled, setEnabled, start, end } = useWatchShortcuts();
   const { name, setName } = start;
   const { name: endName, setName: setEndName } = end;
@@ -80,13 +80,13 @@ export function WatchWorkoutSetting() {
             type="number"
             inputMode="numeric"
             className="w-full border-b border-page-line bg-transparent py-1 text-2xl font-semibold tabular-nums min-h-11 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-page-ink focus:border-page-ink"
-            defaultValue={delay.seconds}
+            defaultValue={delaySeconds}
             min={WATCH_DELAY_LIMITS.min}
             max={WATCH_DELAY_LIMITS.max}
             onChange={(event) => {
               const value = event.target.valueAsNumber;
               if (Number.isInteger(value) && value >= WATCH_DELAY_LIMITS.min && value <= WATCH_DELAY_LIMITS.max) {
-                delay.setSeconds(value);
+                setDelaySeconds(value);
               }
             }}
           />
