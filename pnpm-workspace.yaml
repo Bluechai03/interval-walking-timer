@@ -4,3 +4,12 @@ allowBuilds:
   esbuild: false
   sharp: true
   unrs-resolver: true
+
+# Patched versions of packages that come in through the workflow CLI and Next. Each fixes an advisory
+# that `pnpm audit` reports; remove one when the package that needs it updates past the fix.
+overrides:
+  "brace-expansion@>=4 <5.0.12": ">=5.0.12"
+  "minimatch@>=7 <11.0.8": ">=11.0.8"
+  "cross-spawn@>=7 <7.1.1": ">=7.1.1"
+  "zod@<4.6.6": ">=4.6.6"
+  "source-map-js@<1.2.2": ">=1.2.2"

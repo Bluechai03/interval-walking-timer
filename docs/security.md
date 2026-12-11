@@ -1,0 +1,56 @@
+# Security in Strut
+
+What is protected, how, and what is not yet. Each line says where to check it.
+
+## Guests, not accounts
+
+Walking with friends needs no sign-up. A guest signs in anonymously with Supabase (`src/lib/use-auth.ts`), which gives
+each phone its own identity, so the database can still tell people apart. Nothing is asked for beyond a name.
+
+## The database
+
+- Every table that holds people's data has row level security on: `profiles`, `rooms`, `room_members`.
+  A person reads only their own profile, and only the rooms they are a member of and those rooms' members.
+- People never write to the room tables directly. Joining, starting, leaving and removing go through functions
+  (`create_room`, `join_room`, `start_room` and others) that run as `security definer` with an empty `search_path`,
+  so they cannot be redirected to another schema, and each checks who is asking.
+- Grants are explicit. Hosted Supabase no longer grants new tables to anyone, and the test script removes the
+  image's default grants so a missing one fails the tests instead of passing by accident.
+- `delete_my_data()` removes a person's rows.
+- The rules are tested in `supabase/tests/*.sql` (about 650 lines: strangers see no rooms or members, a removed
+  member loses access, rejoining changes nothing, only the host can start). `scripts/test-db.sh` applies every
+  migration to Supabase's Postgres image and runs them; the `database` CI job does this on every pull request.
+
+## The server routes
+
+- `/api/walk-push/start` accepts a push subscription and a plan. It checks both: the subscription must be a real
+  push service's address (Apple, Google, Mozilla or Microsoft), the plan goes through the same limits as the app,
+  and a walk longer than 4 hours is refused.
+- `/api/walk-push/test` sends one fixed message, and is limited to one a phone every 5 seconds.
+- Delivery goes through one module (`src/lib/push-delivery.ts`). Expired addresses are logged with the push
+  service's host and status, never the address or keys.
+
+## Dependencies
+
+- `pnpm audit --prod --audit-level=high` reports a high or critical advisory in anything that ships. It is not a CI step yet (see below).
+- Dependabot opens a weekly pull request for updates, so a fix arrives as a change the checks can run on.
+- Patched versions of packages that come in through other packages are pinned in `pnpm-workspace.yaml`. Remove a
+  pin when the package that needs it updates past the fix.
+- Advisories remain in tools that only run on a developer's machine (the linter, test runner and CSS tooling). They
+  are not part of what ships, and are not checked by CI.
+
+## Headers
+
+Every response carries `X-Content-Type-Options`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy`
+(no camera, microphone, location or payment) and `Strict-Transport-Security` (`next.config.ts`).
+
+## Not done yet
+
+- **The audit in CI.** Adding `pnpm audit --prod --audit-level=high` to the `checks` job needs a change to
+  `.github/workflows/checks.yml`, which the token used to prepare this could not push.
+- **Rate limiting that holds across servers.** The test route's limit lives in one server's memory, so it slows a
+  loop down and does not strictly stop it. `/start` has no limit, and each call starts a scheduled run.
+- **A Content-Security-Policy.** It needs the page's own scripts allowed with a nonce, and is its own change.
+- **Monitoring.** Nothing reports an error in production or a failing route.
+- **Cancel by run id.** `/api/walk-push/cancel` stops whichever run it is given an id for. Ids are unguessable
+  and a run only sends a fixed set of reminders, but the route does not check who asks.
