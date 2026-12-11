@@ -1,6 +1,7 @@
 import { sleep } from "workflow";
 import type { PushSubscription } from "web-push";
 import { pushServiceHost, sendPush } from "@/lib/push-delivery";
+import { logEvent } from "@/lib/report-error";
 import type { PushCue } from "@/lib/push-cues";
 
 // One run per walk. It sleeps until each phase change (no compute while asleep),
@@ -26,7 +27,7 @@ async function sendCue(subscription: PushSubscription, cue: PushCue) {
     // The phone has unsubscribed or the subscription expired: retrying won't help, so carry on. The
     // walker is not told, so this line is the only trace: the push service's host and the status, never
     // the address or the keys.
-    console.warn("[push] address expired", { host: pushServiceHost(subscription.endpoint), status: sent.status });
+    logEvent("push_address_expired", { host: pushServiceHost(subscription.endpoint), status: sent.status });
   }
   // Any other failure is thrown by sendPush, and the workflow retries it.
 }

@@ -56,6 +56,17 @@ describe("POST /api/walk-push/test", () => {
     }
   });
 
+  it("logs why a test failed, without the address or the keys", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    sendNotification.mockRejectedValueOnce(Object.assign(new Error("push failed for https://web.push.apple.com/abc"), { statusCode: 503 }));
+    await post({ subscription: { ...subscription, endpoint: "https://web.push.apple.com/logged" } });
+    const line = JSON.parse(log.mock.calls[0][0] as string);
+    expect(line).toMatchObject({ event: "push_test_failed", status: 503 });
+    expect(JSON.stringify(line)).not.toContain("web.push.apple.com");
+    expect(JSON.stringify(line)).not.toContain("p256dh");
+    log.mockRestore();
+  });
+
   it("reports any other failure as a failure, not as an expired address", async () => {
     sendNotification.mockRejectedValueOnce(Object.assign(new Error("busy"), { statusCode: 503 }));
     const response = await post({ subscription });

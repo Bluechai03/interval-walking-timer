@@ -51,6 +51,22 @@ each phone its own identity, so the database can still tell people apart. Nothin
 - Advisories remain in tools that only run on a developer's machine (the linter, test runner and CSS tooling). They
   are not part of what ships, and are not checked by CI.
 
+## Monitoring
+
+- Every server-side failure is one JSON line in Vercel's logs with an `event` name (`src/lib/report-error.ts`).
+  Search the logs for `"level":"error"` to see failures, or for an event such as `request_error`,
+  `push_test_failed` or `rate_limit_database_unavailable`. `push_address_expired` is a warning: a phone's reminder
+  address stopped working.
+- Next's `onRequestError` hook (`src/instrumentation.ts`) logs any error that escapes a page, route or action,
+  with the route's pattern (`/friends/[code]`), never the URL, headers or body.
+- What reaches a log is scrubbed: web addresses and long token-like strings are blanked in an error's message,
+  and a phone's push address and keys are never logged, only the push service's host and a status. The tests
+  check this. Next also prints its own copy of an uncaught error's message, which this does not control, so an
+  error message must never be built from a person's data.
+- `GET /api/health` returns 200 when the app is up and the database answers, and 503 when the database does not,
+  with `{ status, database, time }` and nothing else. Point any uptime checker at it. It is not set up to be
+  watched yet.
+
 ## Headers
 
 Every response carries `X-Content-Type-Options`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy`
@@ -61,6 +77,7 @@ Every response carries `X-Content-Type-Options`, `X-Frame-Options: DENY`, `Refer
 - **The audit in CI.** Adding `pnpm audit --prod --audit-level=high` to the `checks` job needs a change to
   `.github/workflows/checks.yml`, which the token used to prepare this could not push.
 - **A Content-Security-Policy.** It needs the page's own scripts allowed with a nonce, and is its own change.
-- **Monitoring.** Nothing reports an error in production or a failing route.
+- **Alerts.** Errors are logged and `/api/health` exists, but nothing watches either and tells anyone. That needs an
+  uptime checker pointed at `/api/health` and an alert on error lines in the logs, both set up by hand.
 - **Cancel by run id.** `/api/walk-push/cancel` stops whichever run it is given an id for. Ids are unguessable
   and a run only sends a fixed set of reminders, but the route does not check who asks.
