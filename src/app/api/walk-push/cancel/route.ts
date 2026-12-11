@@ -1,10 +1,17 @@
 import { getRun } from "workflow/api";
+import { clientAddress, createDurableRateLimit } from "@/lib/durable-rate-limit";
 
 export const runtime = "nodejs";
+
+// Pausing and resetting cancel a run, so this is generous; it only stops a loop.
+const perAddress = createDurableRateLimit({ name: "push-cancel-address", max: 120, windowSeconds: 600 });
 
 export async function POST(request: Request) {
   const body = (await request.json().catch(() => null)) as { runId?: string } | null;
   if (!body?.runId) return Response.json({ error: "Missing runId" }, { status: 400 });
+  if (!(await perAddress.allow(clientAddress(request)))) {
+    return Response.json({ error: "Too many requests" }, { status: 429 });
+  }
   try {
     await getRun(body.runId).cancel({ cancelReason: "Walk paused or reset" });
   } catch {

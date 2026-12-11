@@ -38,6 +38,30 @@ describe("POST /api/walk-push/start", () => {
     expect(lastCueOf().title).toBe("Walk done");
   });
 
+  it("refuses a phone that starts too often, and schedules nothing more", async () => {
+    const busy = { ...subscription, endpoint: "https://web.push.apple.com/busy-phone" };
+    for (let i = 0; i < 30; i++) expect((await post({ subscription: busy, config, elapsedSeconds: 0 })).status).toBe(200);
+    start.mockClear();
+    const response = await post({ subscription: busy, config, elapsedSeconds: 0 });
+    expect(response.status).toBe(429);
+    expect(start).not.toHaveBeenCalled();
+    // Another phone is not held back.
+    expect((await post({ subscription, config, elapsedSeconds: 0 })).status).toBe(200);
+  });
+
+  it("refuses an address that starts too often, whatever phones it uses", async () => {
+    const from = (n: number) =>
+      POST(
+        new Request("http://localhost/api/walk-push/start", {
+          method: "POST",
+          headers: { "x-forwarded-for": "198.51.100.9" },
+          body: JSON.stringify({ subscription: { ...subscription, endpoint: `https://web.push.apple.com/p${n}` }, config }),
+        }),
+      );
+    for (let i = 0; i < 120; i++) expect((await from(i)).status).toBe(200);
+    expect((await from(999)).status).toBe(429);
+  });
+
   it("still refuses a request with no subscription", async () => {
     const response = await post({ config });
     expect(response.status).toBe(400);
