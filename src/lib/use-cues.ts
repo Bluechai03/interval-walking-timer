@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef } from "react";
 import { DEFAULT_WALKER, type WalkerDetails } from "./walker-details";
-import { createAudioContext, playCue, playHeadsUp, playTick } from "./cues";
+import { createAudioContext, playCountdown, playCue, playTick } from "./cues";
 import type { Phase } from "./plan";
 
 // One audio context for the whole app. A phone only allows sound after a tap, so
@@ -15,10 +15,11 @@ export const primeAudio = () => {
   void sharedContext()?.resume();
 };
 
-// Seconds before a phase ends that the heads-up is spoken, and the shortest
-// phase that gets one (a shorter phase would be warned as soon as it starts).
-const HEADS_UP_SECONDS = 10;
-const MIN_PHASE_FOR_HEADS_UP = 30;
+// Seconds left in a phase when a countdown cue is spoken. A phase gets the cues it is longer than.
+const COUNTDOWN_SECONDS = [15, 5];
+// A countdown cue that comes more than this late, such as after a throttled tab catches up, is
+// dropped: a late "5 seconds" is worse than none.
+const COUNTDOWN_LATE_SECONDS = 2;
 
 type Options = {
   plan: Phase[];
@@ -36,11 +37,12 @@ type Options = {
 };
 
 // Plays a sound, vibration and spoken cue whenever the phase changes, with a
-// spoken heads-up shortly before.
+// spoken countdown cues shortly before.
 export const useCues = ({ plan, phaseIndex, running, started, done, secondsLeft, muted = false, getReadyLeft = 0, walker = DEFAULT_WALKER }: Options) => {
   const audioContext = useRef<AudioContext | null>(shared);
   const lastCued = useRef<string | null>(null);
-  const lastWarned = useRef<number | null>(null);
+  // The countdown cues already given, as "phase:seconds", so none plays twice.
+  const countdownGiven = useRef(new Set<string>());
 
   // Browsers only allow audio after a user gesture, so call this from the
   // start button's click handler.
@@ -94,13 +96,19 @@ export const useCues = ({ plan, phaseIndex, running, started, done, secondsLeft,
   }, [plan, phaseIndex, running, started, done]);
 
   useEffect(() => {
-    if (!started) lastWarned.current = null;
+    if (!started) countdownGiven.current.clear();
     if (!running || done || secondsLeft === undefined) return;
-    if (secondsLeft > HEADS_UP_SECONDS) return;
-    if (plan[phaseIndex].durationInSeconds < MIN_PHASE_FOR_HEADS_UP) return;
-    if (lastWarned.current === phaseIndex) return;
-    lastWarned.current = phaseIndex;
-    playHeadsUp(muted);
+    // The cue whose time it is: the nearest one at or above the seconds left, for a phase long enough to have it.
+    const cueAt = COUNTDOWN_SECONDS.filter(
+      (seconds) => secondsLeft <= seconds && plan[phaseIndex].durationInSeconds > seconds,
+    ).at(-1);
+    if (cueAt === undefined) return;
+    const key = `${phaseIndex}:${cueAt}`;
+    if (countdownGiven.current.has(key)) return;
+    // Mark every cue up to this one as given, so a late catch-up plays only the latest, and never two at once.
+    for (const seconds of COUNTDOWN_SECONDS) if (seconds >= cueAt) countdownGiven.current.add(`${phaseIndex}:${seconds}`);
+    if (cueAt - secondsLeft > COUNTDOWN_LATE_SECONDS) return;
+    playCountdown(cueAt, plan[phaseIndex + 1]?.type ?? "done", muted);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [plan, phaseIndex, running, started, done, secondsLeft]);
 

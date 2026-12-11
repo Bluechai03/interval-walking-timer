@@ -67,13 +67,20 @@ export const playCue = (cue: Cue, ctx: AudioContext | null, muted = false, walke
   if (!muted) speak(spokenCue(cue, walker));
 };
 
-// A short spoken and felt warning so the walker can get ready for the change.
-export const playHeadsUp = (muted = false) => {
+// What a countdown cue says: how long is left and what comes next, as "15 seconds, then slow".
+export const spokenCountdown = (secondsLeft: number, next: Cue): string => `${secondsLeft} seconds, then ${next}`;
+
+// A countdown cue: a short vibration and the spoken words, so the walker can get ready for the change.
+// It never cuts off the phase cue, which can still be speaking in a short phase; a countdown cue
+// that waited for it would come late, and a late "5 seconds" is worse than none.
+export const playCountdown = (secondsLeft: number, next: Cue, muted = false) => {
   if (typeof navigator !== "undefined" && "vibrate" in navigator) {
     navigator.vibrate(100);
   }
 
-  if (!muted) speak("10 seconds");
+  if (muted) return;
+  if (typeof speechSynthesis !== "undefined" && speechSynthesis.speaking) return;
+  speak(spokenCountdown(secondsLeft, next));
 };
 
 // One short tick for each second of the "get ready" countdown.

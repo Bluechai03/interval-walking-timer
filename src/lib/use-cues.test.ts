@@ -1,13 +1,13 @@
 import { renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { playCue, playHeadsUp } from "./cues";
+import { playCountdown, playCue } from "./cues";
 import type { Phase } from "./plan";
 import { useCues } from "./use-cues";
 
 vi.mock("./cues", () => ({
   createAudioContext: () => null,
   playCue: vi.fn(),
-  playHeadsUp: vi.fn(),
+  playCountdown: vi.fn(),
 }));
 
 const plan: Phase[] = [
@@ -30,7 +30,7 @@ const setup = (initial: State = idle) =>
 
 beforeEach(() => {
   vi.mocked(playCue).mockClear();
-  vi.mocked(playHeadsUp).mockClear();
+  vi.mocked(playCountdown).mockClear();
 });
 
 describe("useCues", () => {
@@ -91,7 +91,7 @@ describe("useCues", () => {
   });
 });
 
-describe("useCues heads-up", () => {
+describe("useCues countdown cues", () => {
   const longPlan: Phase[] = [
     { type: "fast", durationInSeconds: 180 },
     { type: "slow", durationInSeconds: 180 },
@@ -104,35 +104,92 @@ describe("useCues heads-up", () => {
     done: false,
     secondsLeft: 60,
   };
-  const setupLong = () => renderHook((props: State) => useCues(props), { initialProps: running });
+  const setupLong = (initial: State = running) => renderHook((props: State) => useCues(props), { initialProps: initial });
+  const at = (secondsLeft: number, over: Partial<State> = {}): State => ({ ...running, secondsLeft, ...over });
 
-  it("warns once when 10 seconds are left in a phase", () => {
+  it("speaks one cue at 15 seconds left and one at 5, each once", () => {
     const { rerender } = setupLong();
-    rerender({ ...running, secondsLeft: 11 });
-    expect(playHeadsUp).not.toHaveBeenCalled();
-    rerender({ ...running, secondsLeft: 10 });
-    rerender({ ...running, secondsLeft: 10 });
-    rerender({ ...running, secondsLeft: 9 });
-    expect(playHeadsUp).toHaveBeenCalledTimes(1);
+    rerender(at(16));
+    expect(playCountdown).not.toHaveBeenCalled();
+    rerender(at(15));
+    rerender(at(15));
+    rerender(at(14));
+    expect(playCountdown).toHaveBeenCalledTimes(1);
+    expect(playCountdown).toHaveBeenLastCalledWith(15, "slow", false);
+    rerender(at(6));
+    rerender(at(5));
+    rerender(at(4));
+    expect(playCountdown).toHaveBeenCalledTimes(2);
+    expect(playCountdown).toHaveBeenLastCalledWith(5, "slow", false);
   });
 
-  it("warns again in the next phase", () => {
+  it("says what comes next, and \"done\" before the last phase ends", () => {
+    const { rerender } = setupLong(at(60, { phaseIndex: 1 }));
+    rerender(at(15, { phaseIndex: 1 }));
+    expect(playCountdown).toHaveBeenLastCalledWith(15, "done", false);
+  });
+
+  it("cues again in the next phase", () => {
     const { rerender } = setupLong();
-    rerender({ ...running, secondsLeft: 10 });
-    rerender({ ...running, phaseIndex: 1, secondsLeft: 180 });
-    rerender({ ...running, phaseIndex: 1, secondsLeft: 10 });
-    expect(playHeadsUp).toHaveBeenCalledTimes(2);
+    rerender(at(15));
+    rerender(at(5));
+    rerender(at(180, { phaseIndex: 1 }));
+    rerender(at(15, { phaseIndex: 1 }));
+    rerender(at(5, { phaseIndex: 1 }));
+    expect(playCountdown).toHaveBeenCalledTimes(4);
   });
 
-  it("skips phases too short to need a warning", () => {
-    const { rerender } = renderHook((props: State) => useCues(props), {
-      initialProps: { ...running, plan, secondsLeft: 20 },
-    });
-    rerender({ ...running, plan, secondsLeft: 10 });
-    expect(playHeadsUp).not.toHaveBeenCalled();
+  it("does not repeat on resume from a pause", () => {
+    const { rerender } = setupLong();
+    rerender(at(14));
+    rerender(at(14, { running: false }));
+    rerender(at(14));
+    expect(playCountdown).toHaveBeenCalledTimes(1);
   });
 
-  it("passes the mute setting to the phase cue and the heads-up", () => {
+  it("skips a cue in a phase that is not longer than it", () => {
+    const phase = (durationInSeconds: number): Phase[] => [{ type: "fast", durationInSeconds }, { type: "slow", durationInSeconds }];
+    // 15 seconds long: no 15-second cue, but the 5-second one.
+    const fifteen = setupLong(at(15, { plan: phase(15) }));
+    fifteen.rerender(at(14, { plan: phase(15) }));
+    expect(playCountdown).not.toHaveBeenCalled();
+    fifteen.rerender(at(5, { plan: phase(15) }));
+    expect(playCountdown).toHaveBeenCalledTimes(1);
+    expect(playCountdown).toHaveBeenLastCalledWith(5, "slow", false);
+    // 5 seconds long: neither.
+    vi.mocked(playCountdown).mockClear();
+    const five = setupLong(at(5, { plan: phase(5) }));
+    five.rerender(at(4, { plan: phase(5) }));
+    expect(playCountdown).not.toHaveBeenCalled();
+  });
+
+  it("drops a cue that comes far too late, but plays the one whose time it is", () => {
+    const { rerender } = setupLong();
+    // A throttled tab catches up from 40 seconds left to 12: the 15 is long gone.
+    rerender(at(40));
+    rerender(at(12));
+    expect(playCountdown).not.toHaveBeenCalled();
+    rerender(at(5));
+    expect(playCountdown).toHaveBeenCalledTimes(1);
+  });
+
+  it("plays only the latest cue when a catch-up passes both", () => {
+    const { rerender } = setupLong();
+    rerender(at(40));
+    rerender(at(4));
+    expect(playCountdown).toHaveBeenCalledTimes(1);
+    expect(playCountdown).toHaveBeenLastCalledWith(5, "slow", false);
+  });
+
+  it("passes the mute setting along", () => {
+    const { rerender } = setupLong(at(60, { muted: true }));
+    rerender(at(15, { muted: true }));
+    expect(playCountdown).toHaveBeenLastCalledWith(15, "slow", true);
+  });
+});
+
+describe("useCues phase cue", () => {
+  it("passes the mute setting to the phase cue", () => {
     const longPlan: Phase[] = [
       { type: "fast", durationInSeconds: 60 },
       { type: "slow", durationInSeconds: 60 },
@@ -141,8 +198,6 @@ describe("useCues heads-up", () => {
     const { rerender } = setup({ ...idle, plan: longPlan, muted: true });
     rerender({ ...running, secondsLeft: 60 });
     expect(playCue).toHaveBeenLastCalledWith("fast", null, true, { age: null, activity: "walk" });
-    rerender({ ...running, secondsLeft: 10 });
-    expect(playHeadsUp).toHaveBeenLastCalledWith(true);
   });
 
   it("passes the activity along, so the end is spoken in its words", () => {

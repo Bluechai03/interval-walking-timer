@@ -7,7 +7,7 @@ A phone-first Japanese interval walking timer that walks with you: strut fast, e
 ## What it does
 
 - Fills the screen with the current phase, with a countdown readable at arm's length mid-stride.
-- Plays an audio cue at each phase change and when the walk ends.
+- Plays an audio cue at each phase change and when the walk ends, with spoken countdown cues at 15 and 5 seconds left in each phase ("15 seconds, then slow").
 - Keeps the screen awake while a walk is running.
 - Shows the target heart rate for each phase (currently set for age 23).
 - Lets you change the plan (fast and slow minutes, number of rounds) and the activity (walk, elliptical or bike, which changes the words); it's saved on your device.
