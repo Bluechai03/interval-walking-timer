@@ -47,6 +47,8 @@ export const SETTINGS = {
   getReady: whole("get-ready-seconds", GET_READY_LIMITS.min, GET_READY_LIMITS.max, DEFAULT_GET_READY_SECONDS),
   watchDelay: whole("watch-delay-seconds", WATCH_DELAY_LIMITS.min, WATCH_DELAY_LIMITS.max, DEFAULT_WATCH_DELAY_SECONDS),
   muted: flag("muted"),
+  // Quiet mode: no countdown cues.
+  quiet: flag("quiet"),
   plan: {
     key: "plan-config",
     parse: (raw) => {

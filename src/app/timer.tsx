@@ -11,6 +11,7 @@ import { useWalkUnderWay } from "@/lib/use-walk-under-way";
 import { useWatchSetup } from "@/lib/use-watch-workout";
 import { AboutDialog } from "./about-dialog";
 import { BottomTabs } from "./bottom-tabs";
+import { CountdownCuesSwitch } from "./countdown-cues-switch";
 import { PhaseNotifications } from "./phase-notifications";
 import { ReadyCard } from "./ready-card";
 import { SoundLockedNote } from "./sound-locked-note";
@@ -48,7 +49,7 @@ export function Timer() {
     pause,
     reset,
   } = useTimer(plan, countdownSeconds);
-  const { counting, muted, setMuted, prime, soundLocked, reminderLink, walkReminders, watch } = useWalkUnderWay({
+  const { counting, muted, setMuted, quiet, setQuiet, prime, soundLocked, reminderLink, walkReminders, watch } = useWalkUnderWay({
     plan,
     config,
     walker,
@@ -217,6 +218,11 @@ export function Timer() {
           </p>
         )}
         <WatchReturnHint watchOn={watchOn} started={started} walking={walking} leftForShortcut={watch.started} />
+        {walking && (
+          <div className="px-4 sm:px-0">
+            <CountdownCuesSwitch quiet={quiet} onChange={setQuiet} muted={muted} />
+          </div>
+        )}
         <SoundLockedNote reason={soundLocked} className="px-4 text-sm text-page-quiet sm:px-0" />
 
         <PhaseNotifications

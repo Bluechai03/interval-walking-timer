@@ -32,6 +32,7 @@ type Options = {
 export const useWalkUnderWay = ({ plan, config, walker, position, started, ready = true, watchSetup, unlockSoundOnArrival }: Options) => {
   const { phaseIndex, secondsLeft, getReadyLeft, running, done } = position;
   const [muted, setMuted] = useSetting("muted");
+  const [quiet, setQuiet] = useSetting("quiet");
   const counting = getReadyLeft > 0;
 
   const { prime, unlock } = useCues({
@@ -42,6 +43,7 @@ export const useWalkUnderWay = ({ plan, config, walker, position, started, ready
     done,
     secondsLeft,
     muted,
+    quiet,
     getReadyLeft,
     walker,
   });
@@ -62,5 +64,5 @@ export const useWalkUnderWay = ({ plan, config, walker, position, started, ready
   const sound = useSoundUnlock({ muted, prime, unlock, onArrival: unlockSoundOnArrival });
   const watch = useWatchWorkout(watchSetup, { running, done, onLeaveForShortcut: sound.leaveForShortcut });
 
-  return { counting, muted, setMuted, prime, soundLocked: sound.locked, reminderLink, walkReminders, watch };
+  return { counting, muted, setMuted, quiet, setQuiet, prime, soundLocked: sound.locked, reminderLink, walkReminders, watch };
 };

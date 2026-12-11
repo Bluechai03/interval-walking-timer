@@ -12,6 +12,7 @@ import { useOffsetOrFallback } from "@/lib/use-server-offset";
 import { useWalkUnderWay } from "@/lib/use-walk-under-way";
 import { useWatchSetup } from "@/lib/use-watch-workout";
 import { PhaseNotifications } from "../phase-notifications";
+import { CountdownCuesSwitch } from "../countdown-cues-switch";
 import { ConfirmDialog } from "./confirm-dialog";
 import { SoundLockedNote } from "../sound-locked-note";
 import { WalkDisplay } from "../walk-display";
@@ -75,7 +76,7 @@ function Walking({
   // The Apple Watch workout is through the walker's Shortcuts.
   const watchSetup = useWatchSetup();
   // Reminders follow the room's clock, so a late joiner's match everyone else's.
-  const { counting, muted, setMuted, soundLocked, reminderLink, walkReminders, watch } = useWalkUnderWay({
+  const { counting, muted, setMuted, quiet, setQuiet, soundLocked, reminderLink, walkReminders, watch } = useWalkUnderWay({
     plan,
     config,
     walker,
@@ -152,6 +153,7 @@ function Walking({
         </p>
       )}
 
+      {!done && <CountdownCuesSwitch quiet={quiet} onChange={setQuiet} muted={muted} />}
       <SoundLockedNote reason={soundLocked} className="text-sm text-page-quiet" />
 
       {watchSetup.blockedInBrowser && !done && (

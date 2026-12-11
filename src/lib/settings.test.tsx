@@ -17,6 +17,7 @@ describe("settings: what a phone already has saved must keep working", () => {
       getReady: "get-ready-seconds",
       watchDelay: "watch-delay-seconds",
       muted: "muted",
+      quiet: "quiet",
       plan: "plan-config",
       watchEnabled: "watch-enabled",
       watchShortcut: "watch-shortcut",
