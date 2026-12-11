@@ -6,19 +6,21 @@ const DATABASE_TIMEOUT_MS = 3000;
 
 type DatabaseState = "ok" | "unreachable" | "not-configured";
 
-// A read from the table the keep-alive workflow reads, with the publishable key. Row level security
-// means an anonymous caller gets no rows back; a 200 is the database answering.
+// Calls `ping`, which touches the database and nothing else, with the publishable key. (Reading a
+// table does not work here: anonymous callers have no grant on any, so Postgres says "permission denied".)
 const checkDatabase = async (): Promise<DatabaseState> => {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
   if (!url || !key) return "not-configured";
   try {
-    const response = await fetch(`${url}/rest/v1/profiles?select=id&limit=1`, {
-      headers: { apikey: key },
+    const response = await fetch(`${url}/rest/v1/rpc/ping`, {
+      method: "POST",
+      headers: { apikey: key, "Content-Type": "application/json" },
+      body: "{}",
       signal: AbortSignal.timeout(DATABASE_TIMEOUT_MS),
       cache: "no-store",
     });
-    return response.ok ? "ok" : "unreachable";
+    return response.ok && (await response.json()) === true ? "ok" : "unreachable";
   } catch {
     return "unreachable";
   }

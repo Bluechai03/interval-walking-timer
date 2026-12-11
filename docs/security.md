@@ -63,8 +63,8 @@ each phone its own identity, so the database can still tell people apart. Nothin
   and a phone's push address and keys are never logged, only the push service's host and a status. The tests
   check this. Next also prints its own copy of an uncaught error's message, which this does not control, so an
   error message must never be built from a person's data.
-- `GET /api/health` returns 200 when the app is up and the database answers, and 503 when the database does not,
-  with `{ status, database, time }` and nothing else. Point any uptime checker at it. It is not set up to be
+- `GET /api/health` returns 200 when the app is up and the database answers (it calls `ping`, a function that touches
+  the database and nothing else), and 503 when the database does not, with `{ status, database, time }` and nothing else. Point any uptime checker at it. It is not set up to be
   watched yet.
 
 ## Headers
