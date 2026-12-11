@@ -55,7 +55,7 @@ describe("walkPushes", () => {
     sendNotification.mockRejectedValueOnce(Object.assign(new Error("gone"), { statusCode: 410 }));
     await walkPushes(subscription, cues);
     expect(warn).toHaveBeenCalledTimes(1);
-    expect(warn).toHaveBeenCalledWith("[push] address expired", { host: "web.push.apple.com", status: 410 });
+    expect(JSON.parse(warn.mock.calls[0][0])).toEqual({ level: "warn", event: "push_address_expired", host: "web.push.apple.com", status: 410 });
     const logged = JSON.stringify(warn.mock.calls);
     expect(logged).not.toContain("/abc");
     expect(logged).not.toContain("p256dh");

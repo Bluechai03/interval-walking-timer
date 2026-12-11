@@ -1,5 +1,6 @@
 import { parseSubscription, sendPush } from "@/lib/push-delivery";
 import { createDurableRateLimit } from "@/lib/durable-rate-limit";
+import { reportError } from "@/lib/report-error";
 
 export const runtime = "nodejs";
 
@@ -25,7 +26,9 @@ export async function POST(request: Request) {
     });
     // An expired address means no reminder can reach this phone.
     return Response.json({ result: sent.result });
-  } catch {
+  } catch (error) {
+    // The walker sees "failed"; this is the only trace of why. Never the address or keys.
+    reportError("push_test_failed", error, { status: (error as { statusCode?: number }).statusCode });
     return Response.json({ result: "failed" }, { status: 502 });
   }
 }

@@ -69,6 +69,7 @@ describe("createDurableRateLimit", () => {
     fetchMock.mockRejectedValue(new Error("offline"));
     await limit().allow("https://web.push.apple.com/private-address");
     const logged = JSON.stringify(vi.mocked(console.error).mock.calls);
+    expect(logged).toContain("rate_limit_database_unavailable");
     expect(logged).toContain("offline");
     expect(logged).not.toContain("private-address");
     expect(logged).not.toContain("secret-key");

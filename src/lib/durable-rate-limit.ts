@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { createRateLimit } from "./rate-limit";
+import { reportError } from "./report-error";
 
 // A rate limit that holds across servers, for the routes that can be called in a loop. The count
 // lives in the database (`take_rate_limit`, supabase/migrations/20261211120000_rate_limits.sql),
@@ -39,7 +40,7 @@ export const createDurableRateLimit = ({ name, max, windowSeconds }: Options) =>
         return allowed;
       } catch (error) {
         // Not the key or the address, only what went wrong.
-        console.error(`rate limit "${name}": database unavailable, counting in memory`, error instanceof Error ? error.message : error);
+        reportError("rate_limit_database_unavailable", error, { limit: name });
         return fallback.allow(key);
       }
     },
