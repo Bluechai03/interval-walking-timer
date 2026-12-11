@@ -181,6 +181,23 @@ describe("useCues countdown cues", () => {
     expect(playCountdown).toHaveBeenLastCalledWith(5, "slow", false);
   });
 
+  it("plays none of them in quiet mode, but still the phase cue", () => {
+    const { rerender } = setupLong(at(60, { quiet: true }));
+    rerender(at(15, { quiet: true }));
+    rerender(at(5, { quiet: true }));
+    expect(playCountdown).not.toHaveBeenCalled();
+    expect(playCue).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not play a cue that went by in quiet mode when it is switched off", () => {
+    const { rerender } = setupLong(at(60, { quiet: true }));
+    rerender(at(14, { quiet: true }));
+    rerender(at(13));
+    expect(playCountdown).not.toHaveBeenCalled();
+    rerender(at(5));
+    expect(playCountdown).toHaveBeenCalledTimes(1);
+  });
+
   it("passes the mute setting along", () => {
     const { rerender } = setupLong(at(60, { muted: true }));
     rerender(at(15, { muted: true }));

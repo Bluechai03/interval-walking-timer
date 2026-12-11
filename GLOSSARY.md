@@ -51,7 +51,7 @@ A spoken cue partway through a phase that says how many seconds remain and what 
 _Avoid_: Warning, reminder
 
 **Quiet mode**:
-A setting that turns off countdown cues while keeping phase cues, beeps and vibration. Off by default, remembered between walks, and can be changed during a walk. Not the same as Mute, which silences every cue's sound.
+A setting that turns off countdown cues, their words and their vibration, while keeping phase cues with their beeps and vibration. Off by default, remembered between walks, and can be changed during a walk. Not the same as Mute, which silences every cue's sound.
 _Avoid_: Silent mode
 
 **Mute**:

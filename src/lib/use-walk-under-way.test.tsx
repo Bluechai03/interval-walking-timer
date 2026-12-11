@@ -77,6 +77,13 @@ describe("useWalkUnderWay", () => {
     expect(lastCall(useWalkReminders)).toMatchObject({ elapsedSeconds: 22 });
   });
 
+  it("reads quiet mode and hands it to the cues", () => {
+    expect(walk().result.current.quiet).toBe(false);
+    setSetting("quiet", true);
+    expect(walk().result.current.quiet).toBe(true);
+    expect(lastCall(useCues)).toMatchObject({ quiet: true });
+  });
+
   it("reads the mute setting", () => {
     setSetting("muted", true);
     expect(walk().result.current.muted).toBe(true);

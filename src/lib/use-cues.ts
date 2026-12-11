@@ -29,6 +29,8 @@ type Options = {
   done: boolean;
   secondsLeft?: number;
   muted?: boolean;
+  // Quiet mode: no countdown cues, neither the words nor their vibration. Phase cues are not affected.
+  quiet?: boolean;
   /** Seconds of "get ready" left; a tick plays for each. */
   getReadyLeft?: number;
   // What the walker is told depends on them: their Activity's words and their age's heart rate
@@ -38,7 +40,7 @@ type Options = {
 
 // Plays a sound, vibration and spoken cue whenever the phase changes, with a
 // spoken countdown cues shortly before.
-export const useCues = ({ plan, phaseIndex, running, started, done, secondsLeft, muted = false, getReadyLeft = 0, walker = DEFAULT_WALKER }: Options) => {
+export const useCues = ({ plan, phaseIndex, running, started, done, secondsLeft, muted = false, quiet = false, getReadyLeft = 0, walker = DEFAULT_WALKER }: Options) => {
   const audioContext = useRef<AudioContext | null>(shared);
   const lastCued = useRef<string | null>(null);
   // The countdown cues already given, as "phase:seconds", so none plays twice.
@@ -108,6 +110,8 @@ export const useCues = ({ plan, phaseIndex, running, started, done, secondsLeft,
     // Mark every cue up to this one as given, so a late catch-up plays only the latest, and never two at once.
     for (const seconds of COUNTDOWN_SECONDS) if (seconds >= cueAt) countdownGiven.current.add(`${phaseIndex}:${seconds}`);
     if (cueAt - secondsLeft > COUNTDOWN_LATE_SECONDS) return;
+    // Marked as given above, so switching quiet mode off mid-phase does not play a cue that has gone by.
+    if (quiet) return;
     playCountdown(cueAt, plan[phaseIndex + 1]?.type ?? "done", muted);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [plan, phaseIndex, running, started, done, secondsLeft]);
