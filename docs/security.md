@@ -26,7 +26,19 @@ each phone its own identity, so the database can still tell people apart. Nothin
 - `/api/walk-push/start` accepts a push subscription and a plan. It checks both: the subscription must be a real
   push service's address (Apple, Google, Mozilla or Microsoft), the plan goes through the same limits as the app,
   and a walk longer than 4 hours is refused.
-- `/api/walk-push/test` sends one fixed message, and is limited to one a phone every 5 seconds.
+- Each of the three routes is rate limited, because each call can schedule or cancel work on the server.
+  `start`: 30 a phone and 120 an address every 10 minutes (a pause and a resume each start again, so a real walk
+  stays far below it). `test`: one a phone every 5 seconds. `cancel`: 120 an address every 10 minutes. Over the
+  limit is a 429.
+- The counts live in the database (`take_rate_limit`, `src/lib/durable-rate-limit.ts`), so they hold across the
+  short-lived servers the routes run on. The function can only be called with the service role: the table has no
+  policies and no grants, and the tests check that the publishable key can neither call it nor read the table. What
+  is counted is hashed, so a phone's push address is not stored. It is a fixed window, so a burst at the edge of two
+  windows can get through twice over.
+- It needs `SUPABASE_SECRET_KEY` set on the server (not `NEXT_PUBLIC_`, never sent to the browser). Without it, or
+  when the database can't be reached, the routes count in the server's own memory instead and log why, which slows
+  a loop down but does not strictly stop it. A reminder route that refused everyone whenever the database is down
+  would be worse than a loose limit.
 - Delivery goes through one module (`src/lib/push-delivery.ts`). Expired addresses are logged with the push
   service's host and status, never the address or keys.
 
@@ -48,8 +60,6 @@ Every response carries `X-Content-Type-Options`, `X-Frame-Options: DENY`, `Refer
 
 - **The audit in CI.** Adding `pnpm audit --prod --audit-level=high` to the `checks` job needs a change to
   `.github/workflows/checks.yml`, which the token used to prepare this could not push.
-- **Rate limiting that holds across servers.** The test route's limit lives in one server's memory, so it slows a
-  loop down and does not strictly stop it. `/start` has no limit, and each call starts a scheduled run.
 - **A Content-Security-Policy.** It needs the page's own scripts allowed with a nonce, and is its own change.
 - **Monitoring.** Nothing reports an error in production or a failing route.
 - **Cancel by run id.** `/api/walk-push/cancel` stops whichever run it is given an id for. Ids are unguessable

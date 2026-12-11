@@ -1,11 +1,10 @@
 import { parseSubscription, sendPush } from "@/lib/push-delivery";
-import { createRateLimit } from "@/lib/rate-limit";
+import { createDurableRateLimit } from "@/lib/durable-rate-limit";
 
 export const runtime = "nodejs";
 
-// One test per phone every few seconds. It is kept in this server instance's memory, so it
-// slows a loop down and does not strictly stop it.
-const limit = createRateLimit({ max: 1, windowMs: 5000 });
+// One test per phone every few seconds, counted in the database so it holds across servers.
+const limit = createDurableRateLimit({ name: "push-test", max: 1, windowSeconds: 5 });
 
 // Sends one notification to the phone that asked, now, so the walker can tell whether
 // reminders reach this phone before a walk depends on them. Only a fixed message goes out.
@@ -14,7 +13,7 @@ export async function POST(request: Request) {
 
   const sub = parseSubscription(body?.subscription);
   if (!sub) return Response.json({ error: "Missing subscription" }, { status: 400 });
-  if (!limit.allow(sub.endpoint)) return Response.json({ result: "too-many" }, { status: 429 });
+  if (!(await limit.allow(sub.endpoint))) return Response.json({ result: "too-many" }, { status: 429 });
 
   try {
     const sent = await sendPush(sub, {

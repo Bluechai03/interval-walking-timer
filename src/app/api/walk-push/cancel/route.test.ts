@@ -24,6 +24,15 @@ describe("POST /api/walk-push/cancel", () => {
     expect(cancel).toHaveBeenCalledWith({ cancelReason: "Walk paused or reset" });
   });
 
+  it("refuses an address that cancels too often", async () => {
+    const from = () =>
+      POST(new Request("http://localhost/api/walk-push/cancel", { method: "POST", headers: { "x-forwarded-for": "198.51.100.10" }, body: JSON.stringify({ runId: "run-1" }) }));
+    for (let i = 0; i < 120; i++) expect((await from()).status).toBe(200);
+    getRun.mockClear();
+    expect((await from()).status).toBe(429);
+    expect(getRun).not.toHaveBeenCalled();
+  });
+
   it("refuses a request with no run id, or a body that is not JSON, and cancels nothing", async () => {
     expect((await post({})).status).toBe(400);
     expect((await post("not json")).status).toBe(400);
