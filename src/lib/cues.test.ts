@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { playCue, playHeadsUp, spokenCue } from "./cues";
+import { playCountdown, playCue, spokenCountdown, spokenCue } from "./cues";
 
 describe("spokenCue", () => {
   it("says the pace and how hard it should feel, with no number when no age is set", () => {
@@ -74,10 +74,38 @@ describe("playCue when muted", () => {
     expect(vibrate).toHaveBeenCalledWith(300);
   });
 
-  it("keeps the 10-second heads-up silent too, but still vibrates", () => {
+  it("keeps the countdown cues silent too, but still vibrates", () => {
     const { spoken, vibrate } = setup();
-    playHeadsUp(true);
+    playCountdown(15, "slow", true);
     expect(spoken).toEqual([]);
     expect(vibrate).toHaveBeenCalledWith(100);
+  });
+});
+
+describe("countdown cues", () => {
+  it("say how long is left and what comes next", () => {
+    expect(spokenCountdown(15, "slow")).toBe("15 seconds, then slow");
+    expect(spokenCountdown(5, "fast")).toBe("5 seconds, then fast");
+    expect(spokenCountdown(5, "done")).toBe("5 seconds, then done");
+  });
+
+  const stub = (speaking: boolean) => {
+    const spoken: string[] = [];
+    vi.stubGlobal("SpeechSynthesisUtterance", class { constructor(public text: string) {} });
+    vi.stubGlobal("speechSynthesis", { speaking, cancel: () => {}, getVoices: () => [], speak: (u: { text: string }) => spoken.push(u.text) });
+    vi.stubGlobal("navigator", { vibrate: vi.fn() });
+    return spoken;
+  };
+
+  it("are spoken when nothing else is being said", () => {
+    const spoken = stub(false);
+    playCountdown(15, "slow");
+    expect(spoken).toEqual(["15 seconds, then slow"]);
+  });
+
+  it("never talk over the phase cue", () => {
+    const spoken = stub(true);
+    playCountdown(15, "slow");
+    expect(spoken).toEqual([]);
   });
 });
