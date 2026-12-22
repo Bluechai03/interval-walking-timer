@@ -28,15 +28,19 @@ each phone its own identity, so the database can still tell people apart. Nothin
   and a walk longer than 4 hours is refused.
 - Each of the three routes is rate limited, because each call can schedule or cancel work on the server.
   `start`: 30 a phone and 120 an address every 10 minutes (a pause and a resume each start again, so a real walk
-  stays far below it). `test`: one a phone every 5 seconds. `cancel`: 120 an address every 10 minutes. Over the
-  limit is a 429.
+  stays far below it). `test`: one a phone every 5 seconds and 60 an address every 10 minutes. `cancel`: 120 an
+  address every 10 minutes. Over the limit is a 429. "An address" here is the caller's network (IP) address.
+- A phone is counted by its push address in one standard spelling, without anything after a `#`
+  (`parseSubscription`), so the same phone can't pass for many that way. A caller can still make up phones, which is
+  what the limit per network address is for.
 - The counts live in the database (`take_rate_limit`, `src/lib/durable-rate-limit.ts`), so they hold across the
   short-lived servers the routes run on. The function can only be called with the service role: the table has no
   policies and no grants, and the tests check that the publishable key can neither call it nor read the table. What
   is counted is hashed, so a phone's push address is not stored. It is a fixed window, so a burst at the edge of two
   windows can get through twice over.
 - It needs `SUPABASE_SECRET_KEY` set on the server (not `NEXT_PUBLIC_`, never sent to the browser). Without it, or
-  when the database can't be reached, the routes count in the server's own memory instead and log why, which slows
+  when the database can't be reached, the routes count in the server's own memory instead and log why
+  (`rate_limit_not_configured` once per server and route limit, or `rate_limit_database_unavailable`), which slows
   a loop down but does not strictly stop it. A reminder route that refused everyone whenever the database is down
   would be worse than a loose limit.
 - Delivery goes through one module (`src/lib/push-delivery.ts`). Expired addresses are logged with the push
