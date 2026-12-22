@@ -119,6 +119,29 @@ describe("POST /api/walk-push/test", () => {
     expect(sendNotification).toHaveBeenCalledTimes(2);
   });
 
+  it("counts a phone once, whatever is added after a # in its address", async () => {
+    const endpoint = "https://web.push.apple.com/same-phone";
+    expect((await post({ subscription: { ...subscription, endpoint: `${endpoint}#1` } })).status).toBe(200);
+    expect((await post({ subscription: { ...subscription, endpoint: `${endpoint}#2` } })).status).toBe(429);
+    expect(sendNotification).toHaveBeenCalledTimes(1);
+  });
+
+  it("refuses a network address that tests too often, whatever phones it names, and lets others through", async () => {
+    const from = (ip: string, n: number) =>
+      POST(
+        new Request("http://localhost/api/walk-push/test", {
+          method: "POST",
+          headers: { "x-forwarded-for": ip },
+          body: JSON.stringify({ subscription: { ...subscription, endpoint: `https://web.push.apple.com/n${n}` } }),
+        }),
+      );
+    for (let i = 0; i < 60; i++) expect((await from("198.51.100.9", i)).status).toBe(200);
+    sendNotification.mockClear();
+    expect((await from("198.51.100.9", 60)).status).toBe(429);
+    expect(sendNotification).not.toHaveBeenCalled();
+    expect((await from("198.51.100.10", 61)).status).toBe(200);
+  });
+
   it("counts each phone on its own", async () => {
     await post({ subscription });
     const other = await post({ subscription: { ...subscription, endpoint: "https://web.push.apple.com/other" } });

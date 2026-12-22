@@ -55,6 +55,18 @@ describe("createDurableRateLimit", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
+  it.each(["SUPABASE_SECRET_KEY", "NEXT_PUBLIC_SUPABASE_URL"])("says once in the log that %s is missing, not on every call", async (missing) => {
+    vi.stubEnv(missing, "");
+    const l = limit();
+    await l.allow("https://web.push.apple.com/private-address");
+    await l.allow("https://web.push.apple.com/private-address");
+    const lines = vi.mocked(console.error).mock.calls.map(([line]) => JSON.parse(line as string));
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toMatchObject({ level: "error", event: "rate_limit_not_configured", limit: "demo", message: `${missing} is not set` });
+    expect(JSON.stringify(lines)).not.toContain("private-address");
+    expect(JSON.stringify(lines)).not.toContain("secret-key");
+  });
+
   it.each([
     ["an error status", () => fetchMock.mockResolvedValue(new Response("{}", { status: 500 }))],
     ["a network failure", () => fetchMock.mockRejectedValue(new Error("offline"))],

@@ -1,11 +1,14 @@
 import { parseSubscription, sendPush } from "@/lib/push-delivery";
-import { createDurableRateLimit } from "@/lib/durable-rate-limit";
+import { clientAddress, createDurableRateLimit } from "@/lib/durable-rate-limit";
 import { reportError } from "@/lib/report-error";
 
 export const runtime = "nodejs";
 
 // One test per phone every few seconds, counted in the database so it holds across servers.
-const limit = createDurableRateLimit({ name: "push-test", max: 1, windowSeconds: 5 });
+const perPhone = createDurableRateLimit({ name: "push-test", max: 1, windowSeconds: 5 });
+// And a number per network address, since a caller can make up as many phones as it likes. Phones on
+// one mobile network can share an address, so it is far above what a few people testing need.
+const perAddress = createDurableRateLimit({ name: "push-test-address", max: 60, windowSeconds: 600 });
 
 // Sends one notification to the phone that asked, now, so the walker can tell whether
 // reminders reach this phone before a walk depends on them. Only a fixed message goes out.
@@ -14,7 +17,10 @@ export async function POST(request: Request) {
 
   const sub = parseSubscription(body?.subscription);
   if (!sub) return Response.json({ error: "Missing subscription" }, { status: 400 });
-  if (!(await limit.allow(sub.endpoint))) return Response.json({ result: "too-many" }, { status: 429 });
+  // The network address first, so one that is over its limit adds no more phones to the count.
+  if (!(await perAddress.allow(clientAddress(request))) || !(await perPhone.allow(sub.endpoint))) {
+    return Response.json({ result: "too-many" }, { status: 429 });
+  }
 
   try {
     const sent = await sendPush(sub, {

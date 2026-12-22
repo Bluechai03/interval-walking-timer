@@ -19,13 +19,22 @@ const DATABASE_TIMEOUT_MS = 2000;
 
 export const createDurableRateLimit = ({ name, max, windowSeconds }: Options) => {
   const fallback = createRateLimit({ max, windowMs: windowSeconds * 1000 });
+  let reportedMissing = false;
 
   return {
     async allow(value: string): Promise<boolean> {
       const key = `${name}:${createHash("sha256").update(value).digest("hex").slice(0, 32)}`;
       const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
       const secret = process.env.SUPABASE_SECRET_KEY;
-      if (!url || !secret) return fallback.allow(key);
+      if (!url || !secret) {
+        // Once per server, not on every call: it stays missing until someone sets it and deploys.
+        if (!reportedMissing) {
+          reportedMissing = true;
+          const missing = url ? "SUPABASE_SECRET_KEY" : "NEXT_PUBLIC_SUPABASE_URL";
+          reportError("rate_limit_not_configured", new Error(`${missing} is not set`), { limit: name });
+        }
+        return fallback.allow(key);
+      }
 
       try {
         const response = await fetch(`${url}/rest/v1/rpc/take_rate_limit`, {

@@ -35,6 +35,18 @@ describe("parseSubscription", () => {
     }
   });
 
+  it("gives one phone one address, however it is written, so it can't be counted as many phones", () => {
+    for (const endpoint of [
+      "https://web.push.apple.com/abc#1",
+      "https://web.push.apple.com/abc#",
+      "https://WEB.push.apple.com/abc",
+      "https://web.push.apple.com:443/abc",
+      "https://web.push.apple.com/x/../abc",
+    ]) {
+      expect(parseSubscription({ endpoint, keys: subscription.keys }), endpoint).toEqual(subscription);
+    }
+  });
+
   it("is null for an address that is not a push service, however it is dressed up", () => {
     for (const endpoint of [
       "https://example.com/push",

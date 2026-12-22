@@ -8,12 +8,17 @@ import { isPushServiceEndpoint } from "./push-endpoint";
 // A subscription as the phone sends it, if it is one: the address of a real push service (Apple,
 // Google, Mozilla or Microsoft) and the two keys. The server sends to this address, so it must not
 // be any web address it is handed. Anything else is null.
+//
+// The address comes back in one standard spelling, without anything after a "#": that part is never sent
+// to the push service, so the same phone could otherwise pass for many and slip past the rate limits.
 export const parseSubscription = (input: unknown): PushSubscription | null => {
   const sub = input as { endpoint?: unknown; keys?: { p256dh?: unknown; auth?: unknown } } | null | undefined;
   if (typeof sub?.endpoint !== "string" || !isPushServiceEndpoint(sub.endpoint)) return null;
   const { p256dh, auth } = sub.keys ?? {};
   if (typeof p256dh !== "string" || p256dh === "" || typeof auth !== "string" || auth === "") return null;
-  return { endpoint: sub.endpoint, keys: { p256dh, auth } };
+  const endpoint = new URL(sub.endpoint);
+  endpoint.hash = "";
+  return { endpoint: endpoint.href, keys: { p256dh, auth } };
 };
 
 export type Reminder = { title: string; body: string; tag: string };
