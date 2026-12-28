@@ -48,3 +48,6 @@ preview-qr.png
 # Playwright output
 /test-results/
 /playwright-report/
+
+# Evidence from the verify-strut skill
+/.verify/
