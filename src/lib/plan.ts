@@ -68,5 +68,8 @@ export const buildPlan = (config: PlanConfig = DEFAULT_PLAN_CONFIG): Phase[] => 
   return plan;
 };
 
+// "1 round" or "5 rounds".
+export const roundsText = (rounds: number): string => `${rounds} ${rounds === 1 ? "round" : "rounds"}`;
+
 export const totalSeconds = (plan: Phase[]): number =>
   plan.reduce((sum, phase) => sum + phase.durationInSeconds, 0);

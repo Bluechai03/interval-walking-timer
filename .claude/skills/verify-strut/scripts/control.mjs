@@ -329,7 +329,7 @@ const watchThePhone = () => {
     };
   };
   wrap(OscillatorNode.prototype, "start", function () {
-    return { beep: this.frequency.value };
+    return { beep: this.frequency.value, sound: this.context.state };
   });
   wrap(SpeechSynthesis.prototype, "speak", (utterance) => ({ say: utterance.text }));
   wrap(Navigator.prototype, "vibrate", (pattern) => ({ vibrate: pattern }));
@@ -452,7 +452,17 @@ async function keepRunning(run) {
     },
     fill: async ({ page }, label, value) => void (await field(page, label).fill(value)),
     select: async ({ page }, label, option) => void (await field(page, label).selectOption({ label: option })),
-    see: async ({ page }, words, seconds) => void (await text(page, words).waitFor({ timeout: waitMs(seconds) })),
+    see: async ({ page }, words, seconds) => {
+      const found = text(page, words);
+      await found.waitFor({ timeout: waitMs(seconds) });
+      const inView = await found
+        .evaluate((element) => {
+          const { top, bottom } = element.getBoundingClientRect();
+          return bottom > 0 && top < window.innerHeight;
+        })
+        .catch(() => true);
+      return inView ? undefined : "ok, but the walker has to scroll to see it";
+    },
     gone: async ({ page }, words, seconds) =>
       void (await text(page, words).waitFor({ state: "hidden", timeout: waitMs(seconds) })),
     walk: ({ page }) => walk(page),

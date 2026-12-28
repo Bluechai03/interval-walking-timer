@@ -56,10 +56,10 @@ Each command acts on one phone. `--phone <name>` before the command picks it, an
 | `click "<name>"` | Taps a button, link or switch by its exact name. With a dialog open, only what is in the dialog |
 | `fill "<label>" "<text>"` | Replaces what is in a field |
 | `select "<label>" "<option>"` | Chooses from a list |
-| `see "<text>" [seconds]`, `gone "<text>" [seconds]` | Waits until the exact text is shown, or is no longer shown. Gives up after 10 seconds unless you say otherwise |
+| `see "<text>" [seconds]`, `gone "<text>" [seconds]` | Waits until the exact text is shown, or is no longer shown. `see` also says when the text is there but scrolled out of view. Gives up after 10 seconds unless you say otherwise |
 | `walk` | Prints the walk on the screen: what it says, the timer and every line. `null` when there is none |
 | `join-code` | Prints the crew's join code from the screen |
-| `heard` | Prints every beep (in Hz), spoken line and vibration, with what the timer said at that moment |
+| `heard` | Prints every beep (in Hz), spoken line and vibration, with what the timer said at that moment. A beep with `sound: suspended` is silent unless a tap follows |
 | `screen-lock` | Prints `held: 1` while the app asks the phone to stay awake |
 | `saved` | Prints what the app keeps on the phone, with the sign-in hidden |
 | `ready-offline` | Waits until the app has saved itself for use with no connection |

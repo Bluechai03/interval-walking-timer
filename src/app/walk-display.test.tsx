@@ -77,6 +77,14 @@ describe("WalkDisplay for screen readers", () => {
     expect(status.textContent).not.toMatch(/\d:\d\d/);
   });
 
+  it("counts one round as a round, not rounds, before the walk", () => {
+    show({ counting: true, getReadyLeft: 5, rounds: 1 });
+    expect(screen.getByText("1 round of 3:00 fast and 3:00 slow")).toBeTruthy();
+    cleanup();
+    show({ counting: true, getReadyLeft: 5, rounds: 5 });
+    expect(screen.getByText("5 rounds of 3:00 fast and 3:00 slow")).toBeTruthy();
+  });
+
   it("announces the get ready countdown and the finish", () => {
     show({ counting: true, getReadyLeft: 3 });
     expect(screen.getByRole("status").textContent).toBe("Get ready");

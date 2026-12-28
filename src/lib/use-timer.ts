@@ -44,6 +44,8 @@ export const useTimer = (plan: Phase[], getReadySeconds = 0) => {
   // False while the server renders and the page hydrates, true afterwards.
   const hydrated = useSyncExternalStore(subscribeNever, () => true, () => false);
   const [ready, setReady] = useState(false);
+  // A running walk was picked up by itself, and Start or Resume has not been tapped since.
+  const [pickedUpRunning, setPickedUpRunning] = useState(false);
   if (hydrated && !ready) {
     // Pick the walk up where a reload or a locked phone left it.
     setReady(true);
@@ -52,6 +54,7 @@ export const useTimer = (plan: Phase[], getReadySeconds = 0) => {
       setAccumulatedMs(saved.accumulatedMs);
       setStartedAt(saved.startedAt);
       setNow(saved.now);
+      setPickedUpRunning(saved.startedAt !== null);
     }
   }
 
@@ -86,6 +89,7 @@ export const useTimer = (plan: Phase[], getReadySeconds = 0) => {
     const begins = t + (accumulatedMs === 0 ? getReadySeconds * 1000 : 0);
     setNow(t);
     setStartedAt(begins);
+    setPickedUpRunning(false);
     // Saved now, not after the next render, in case the page is left at once.
     writeSaved(accumulatedMs, begins);
   }, [accumulatedMs, getReadySeconds]);
@@ -99,6 +103,7 @@ export const useTimer = (plan: Phase[], getReadySeconds = 0) => {
   const reset = useCallback(() => {
     setAccumulatedMs(0);
     setStartedAt(null);
+    setPickedUpRunning(false);
     writeSaved(0, null);
   }, []);
 
@@ -107,6 +112,7 @@ export const useTimer = (plan: Phase[], getReadySeconds = 0) => {
     ready,
     running,
     getReadyLeft,
+    pickedUpRunning: pickedUpRunning && running,
     started: startedAt !== null || accumulatedMs > 0,
     start,
     pause,

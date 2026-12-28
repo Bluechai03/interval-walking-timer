@@ -69,6 +69,13 @@ describe("RoomScreen", () => {
     expect(await screen.findByAltText("QR code that opens the crew")).toBeTruthy();
   });
 
+  it("counts one round as a round, not rounds", () => {
+    auth.state = as("host");
+    room.state = { status: "ready", room: { ...theRoom, rounds: 1 }, here: [person("host", "Anna")], reload, connected: true };
+    render(<RoomScreen roomId="r1" />);
+    expect(screen.getByText(/1 round of 3:00 fast and 2:00 slow/)).toBeTruthy();
+  });
+
   it("lets only the host remove others, and never themselves", async () => {
     auth.state = as("host");
     room.state = inRoom(person("host", "Anna"), person("g1", "Ben"));
