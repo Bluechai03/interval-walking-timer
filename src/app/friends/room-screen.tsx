@@ -6,6 +6,7 @@ import QRCode from "qrcode";
 import { useEffect, useState } from "react";
 import { activityWords, parseActivity } from "@/lib/activity";
 import { formatTime } from "@/lib/format-time";
+import { roundsText } from "@/lib/plan";
 import { leaveRoom, removeMember, roomLink, startRoom, type Room } from "@/lib/rooms";
 import { primeAudio } from "@/lib/use-cues";
 import { useAuth } from "@/lib/use-auth";
@@ -75,7 +76,7 @@ export function RoomScreen({ roomId }: { roomId: string }) {
 
       <p className="text-page-quiet">
         {parseActivity(state.room.activity) !== "walk" && `${activityWords(parseActivity(state.room.activity)).label}: `}
-        {state.room.rounds} rounds of {formatTime(state.room.fast_seconds)} fast and{" "}
+        {roundsText(state.room.rounds)} of {formatTime(state.room.fast_seconds)} fast and{" "}
         {formatTime(state.room.slow_seconds)} slow.
       </p>
 

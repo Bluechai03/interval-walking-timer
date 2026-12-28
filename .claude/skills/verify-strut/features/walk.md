@@ -24,7 +24,7 @@ Preconditions:
 - The shortest plan is set: `$C --phone walk click "Change plan"`, `$C --phone walk fill "Fast" 1`, `$C --phone walk fill "Slow" 1`, `$C --phone walk fill "Rounds" 1`, `$C --phone walk click "Done"` and `$C --phone walk see "2 min in all"`.
 
 - **Before.** Run `$C --phone walk shot walk/before` and `$C --phone walk screen-lock`. `held` is 0.
-- **Cancel.** Run `$C --phone walk click "Start"`, `$C --phone walk see "Get ready"`, `$C --phone walk click "Cancel"` and `$C --phone walk see "Ready to go"`.
+- **Cancel.** Run `$C --phone walk click "Start"`, `$C --phone walk see "Get ready"`, `$C --phone walk see "1 round of 1:00 fast and 1:00 slow"`, `$C --phone walk click "Cancel"` and `$C --phone walk see "Ready to go"`.
 - **Start.** Run `$C --phone walk click "Start"`, `$C --phone walk see "Walk fast"` and `$C --phone walk screen-lock`. `held` is 1.
 - **Pause.** Run `$C --phone walk click "Pause"`, `$C --phone walk walk`, `sleep 3` and `$C --phone walk walk`. `timer` is the same both times. Run `$C --phone walk screen-lock`: `held` is 0.
 - **Resume.** Run `$C --phone walk click "Resume"`, `sleep 3` and `$C --phone walk walk`. `timer` is about 3 seconds lower than when paused.

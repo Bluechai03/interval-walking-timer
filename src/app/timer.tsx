@@ -44,6 +44,7 @@ export function Timer() {
     ready,
     running,
     getReadyLeft,
+    pickedUpRunning,
     started,
     start,
     pause,
@@ -57,8 +58,8 @@ export function Timer() {
     started,
     ready,
     watchSetup,
-    // The Start tap has already unlocked sound.
-    unlockSoundOnArrival: false,
+    // The Start tap unlocks sound. A walk picked up after a reload carries on with no tap.
+    unlockSoundOnArrival: pickedUpRunning,
   });
   // Between Start and the finish the header is out of the way.
   const walking = started && !done;
@@ -122,6 +123,11 @@ export function Timer() {
             walking ? "bottom-[env(safe-area-inset-bottom)]" : "bottom-[calc(4.25rem+env(safe-area-inset-bottom))]"
           }`}
         >
+          {/* Sits on top of the bar rather than below it, where a small screen would hide it. It takes no room, so nothing moves when a tap clears it. */}
+          <SoundLockedNote
+            reason={soundLocked}
+            className="absolute inset-x-0 bottom-full bg-page px-4 pt-3 text-base font-medium text-page-ink sm:px-0"
+          />
           {running && counting ? (
             // Backing out of the countdown, as if Start had not been tapped.
             <button
@@ -223,8 +229,6 @@ export function Timer() {
             <CountdownCuesSwitch quiet={quiet} onChange={setQuiet} muted={muted} />
           </div>
         )}
-        <SoundLockedNote reason={soundLocked} className="px-4 text-sm text-page-quiet sm:px-0" />
-
         <PhaseNotifications
           state={reminderLink.state}
           walking={walking}
