@@ -19,6 +19,10 @@ describe('cancel tokens', () => {
     expect(isValidCancelToken('run-1', token)).toBe(true)
   })
 
+  it('rejects a token that is too short', () => {
+    expect(isValidCancelToken('run-1', 'nope')).toBe(false)
+  })
+
   it('invalidates a token made for a different run id', () => {
     const token = cancelToken('run-2')
     expect(isValidCancelToken('run-1', token)).toBe(false)
