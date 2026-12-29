@@ -107,9 +107,16 @@ export const serverOffsetRecord = record<SavedOffset>({
   savedAt: (saved) => saved.at,
 })
 
-// The reminders run that is scheduled for this walk, so it can be cancelled later.
-export const pushRunRecord = record<{ runId: string; token: string } | null>({
+export const pushRunRecord = record<{ runId: string; token: string }>({
   key: 'phase-push-run',
-  parse: (raw) => (raw === '' ? null : JSON.parse(raw)),
+  parse: (raw) => {
+    if (raw === '') return null
+    // Saved before tokens existed: keep the run so a resumed walk doesn't start a second one.
+    // It can't be cancelled, and it ends with its walk.
+    if (!raw.startsWith('{')) return { runId: raw, token: '' }
+    const saved = JSON.parse(raw) as { runId?: unknown; token?: unknown } | null
+    if (typeof saved?.runId !== 'string' || typeof saved?.token !== 'string') return null
+    return { runId: saved.runId, token: saved.token }
+  },
   serialize: (run) => JSON.stringify(run),
 })

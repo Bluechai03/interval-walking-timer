@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Room } from './rooms'
-import { cancelToken } from './cancel-token'
 
 const fresh = async () => {
   vi.resetModules()
@@ -36,7 +35,7 @@ describe('records: what a phone already has saved must keep working', () => {
     walkRecord.write({ accumulatedMs: 5000, startedAt: 123, savedAt: 456 })
     crewWalkRecord.write({ room, savedAt: 789 })
     serverOffsetRecord.write({ offset: -42, at: 99 })
-    pushRunRecord.write({ runId: 'run-1', token: cancelToken('run-1') })
+    pushRunRecord.write({ runId: 'run-1', token: 'token-1' })
     expect(JSON.parse(localStorage.getItem('walk-state') ?? '')).toEqual({
       accumulatedMs: 5000,
       startedAt: 123,
@@ -50,7 +49,10 @@ describe('records: what a phone already has saved must keep working', () => {
       offset: -42,
       at: 99,
     })
-    expect(localStorage.getItem('phase-push-run')).toBe('run-1')
+    expect(JSON.parse(localStorage.getItem('phase-push-run') ?? '')).toEqual({
+      runId: 'run-1',
+      token: 'token-1',
+    })
   })
 
   it('reads records saved by an earlier version', async () => {
@@ -114,8 +116,14 @@ describe('records: stale, damaged and missing', () => {
       throw new Error('blocked')
     })
     const { pushRunRecord } = await fresh()
-    pushRunRecord.write({ runId: 'run-2', token: cancelToken('run-2') })
-    expect(pushRunRecord.read()).toEqual({ runId: 'run-2', token: cancelToken('run-2') })
+    pushRunRecord.write({ runId: 'run-2', token: 'run-2' })
+    expect(pushRunRecord.read()).toEqual({ runId: 'run-2', token: 'run-2' })
+  })
+
+  it('still reads a push run saved as just a string, for compatibility with an earlier version', async () => {
+    localStorage.setItem('phase-push-run', 'run-old')
+    const { pushRunRecord } = await fresh()
+    expect(pushRunRecord.read()).toEqual({ runId: 'run-old', token: '' })
   })
 })
 
