@@ -16,10 +16,10 @@ export async function POST(request: Request) {
     token?: string
   } | null
   if (!body?.runId) return Response.json({ error: 'Missing runId' }, { status: 400 })
-  if (!body?.token) return Response.json({ error: 'Missing token' }, { status: 403 })
   if (!(await perAddress.allow(clientAddress(request)))) {
     return Response.json({ error: 'Too many requests' }, { status: 429 })
   }
+  if (!body?.token) return Response.json({ error: 'Missing token' }, { status: 403 })
   try {
     await getRun(body.runId).cancel({ cancelReason: 'Walk paused or reset' })
   } catch {
