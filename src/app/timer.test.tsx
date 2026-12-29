@@ -72,6 +72,34 @@ describe("Timer", () => {
     expect(watchStart).toHaveBeenCalledTimes(1);
   });
 
+  // The page came back with no tap, and sound needs one.
+  it("asks for sound on arrival when a reload picks up a running walk, until Start is tapped", () => {
+    const asks = () => (underWay.mock.calls.at(-1)![0] as { unlockSoundOnArrival: boolean }).unlockSoundOnArrival;
+    const first = render(<Timer />);
+    start();
+    act(() => vi.advanceTimersByTime(10_000));
+    expect(asks()).toBe(false);
+    first.unmount();
+
+    render(<Timer />);
+    expect(asks()).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "Pause" }));
+    fireEvent.click(screen.getByRole("button", { name: "Resume" }));
+    expect(asks()).toBe(false);
+  });
+
+  it("does not ask for sound when a reload picks up a paused walk", () => {
+    const first = render(<Timer />);
+    start();
+    act(() => vi.advanceTimersByTime(10_000));
+    fireEvent.click(screen.getByRole("button", { name: "Pause" }));
+    first.unmount();
+
+    render(<Timer />);
+    expect(screen.getByRole("button", { name: "Resume" })).toBeTruthy();
+    expect(underWay.mock.calls.at(-1)![0]).toMatchObject({ unlockSoundOnArrival: false });
+  });
+
   it("does not start the Watch again on Resume", () => {
     render(<Timer />);
     start();

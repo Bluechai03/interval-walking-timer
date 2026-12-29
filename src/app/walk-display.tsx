@@ -4,7 +4,7 @@ import { activityWords } from "@/lib/activity";
 import { phaseGuidance } from "@/lib/phase-guidance";
 import { DEFAULT_WALKER, type WalkerDetails } from "@/lib/walker-details";
 import { formatTime } from "@/lib/format-time";
-import { totalSeconds, type Phase } from "@/lib/plan";
+import { roundsText, totalSeconds, type Phase } from "@/lib/plan";
 import { HeartRate } from "./heart-rate";
 import { MuteButton } from "./mute-button";
 import { TrailProfile } from "./trail-profile";
@@ -127,7 +127,7 @@ export function WalkDisplay({
           <p className="text-lg leading-tight">
             <span className="font-semibold">Well done</span>
             <span className="block text-base">
-              {summary.fast} min fast · {summary.slow} min slow · {rounds} {rounds === 1 ? "round" : "rounds"}
+              {summary.fast} min fast · {summary.slow} min slow · {roundsText(rounds)}
             </span>
           </p>
         ) : (
@@ -140,7 +140,7 @@ export function WalkDisplay({
       <div className="flex min-h-24 flex-col justify-start gap-2">
         {counting ? (
           <p className="text-base font-medium">
-            {rounds} rounds of {formatTime(fastSeconds)} fast and{" "}
+            {roundsText(rounds)} of {formatTime(fastSeconds)} fast and{" "}
             {formatTime(slowSeconds)} slow
           </p>
         ) : (

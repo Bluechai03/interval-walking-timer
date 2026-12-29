@@ -2,8 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
-// Why sound is locked: on arrival, before anything on this phone has been tapped (a Crew walk can
-// begin with no tap here), or after iOS locked it again on a trip to Shortcuts.
+// Why sound is locked: on arrival, before anything on this page has been tapped (a Crew walk can
+// begin with no tap here, and a solo walk carries on by itself after a reload), or after iOS locked it again on a trip to Shortcuts.
 export type SoundLock = "arrival" | "shortcuts";
 
 type Options = {
@@ -12,7 +12,7 @@ type Options = {
   prime: () => void;
   // Whether sound is allowed without one.
   unlock: () => Promise<boolean>;
-  // Ask as soon as the screen is up. A Crew walk needs it; the solo timer's Start tap has already unlocked sound.
+  // Ask as soon as the screen is up. A Crew walk needs it, and so does a solo walk picked up after a reload; otherwise the Start tap has already unlocked sound.
   onArrival: boolean;
 };
 
