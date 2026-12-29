@@ -1,5 +1,6 @@
 import { getRun } from 'workflow/api'
 import { clientAddress, createDurableRateLimit } from '@/lib/durable-rate-limit'
+import { isValidCancelToken } from '@/lib/cancel-token'
 
 export const runtime = 'nodejs'
 
@@ -20,6 +21,10 @@ export async function POST(request: Request) {
     return Response.json({ error: 'Too many requests' }, { status: 429 })
   }
   if (!body?.token) return Response.json({ error: 'Missing token' }, { status: 403 })
+
+  if (!isValidCancelToken(body.runId, body.token)) {
+    return Response.json({ error: 'Invalid token' }, { status: 403 })
+  }
   try {
     await getRun(body.runId).cancel({ cancelReason: 'Walk paused or reset' })
   } catch {

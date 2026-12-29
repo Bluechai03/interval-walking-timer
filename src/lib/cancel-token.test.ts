@@ -18,7 +18,7 @@ describe('cancel tokens', () => {
     const token = cancelToken('run-1')
     expect(isValidCancelToken('run-1', token)).toBe(true)
   })
-  // New it(): a token made for 'run-2' must be invalid for 'run-1' (isValidCancelToken → false)
+
   it('invalidates a token made for a different run id', () => {
     const token = cancelToken('run-2')
     expect(isValidCancelToken('run-1', token)).toBe(false)
