@@ -83,6 +83,18 @@ describe("FriendsAccount", () => {
     expect(signInAsGuest).not.toHaveBeenCalled();
   });
 
+  it("takes the message away once the name is being changed", async () => {
+    auth.state = { status: "signed-out" };
+    render(<FriendsAccount />);
+    await typeName("   ");
+    fireEvent.click(screen.getByRole("button", { name: "Save my name" }));
+    expect(screen.getByRole("textbox").getAttribute("aria-invalid")).toBe("true");
+    expect(screen.getByText(/at least 2 characters/)).toBeTruthy();
+    await typeName("Anna");
+    expect(screen.queryByText(/at least 2 characters/)).toBeNull();
+    expect(screen.getByRole("textbox").getAttribute("aria-invalid")).toBeNull();
+  });
+
   it("greets a returning guest and lets them change their name", async () => {
     auth.state = signedIn();
     fetchDisplayName.mockResolvedValue({ ok: true, value: "Anna" });

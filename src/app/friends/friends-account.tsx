@@ -138,7 +138,11 @@ function NameForm({ initialUserId, joinCode }: { initialUserId: string | null; j
               autoCapitalize="words"
               aria-describedby={message ? "name-message" : undefined}
               aria-invalid={message ? true : undefined}
-              onChange={(event) => setDraft(event.target.value)}
+              onChange={(event) => {
+                setDraft(event.target.value);
+                // The message was about the old name.
+                setMessage(null);
+              }}
             />
           </label>
           {message && <Notice id="name-message">{message}</Notice>}
